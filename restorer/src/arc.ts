@@ -1,6 +1,7 @@
 import { createPublicClient, createWalletClient, http, parseAbiItem, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { arcTestnet, arcMainnet, kintsugiRescueAbi, type KintsugiNetwork } from "@kintsugi/shared";
+import { arcTestnet, arcMainnet, kintsugiRescueAbi, getLogsChunked, type KintsugiNetwork } from "@kintsugi/shared";
+import { loadDeployment } from "@kintsugi/shared/node";
 
 const net = (): KintsugiNetwork => (process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet");
 const chain = () => (net() === "mainnet" ? arcMainnet : arcTestnet);
@@ -61,12 +62,18 @@ const fundedEvent = parseAbiItem(
   "event Funded(uint256 indexed fragmentId, address indexed patron, uint256 amount, uint256 newPool)",
 );
 
-export async function getMended(fragmentId: number, fromBlock = 0n) {
-  const logs = await publicClient().getLogs({ address: rescueAddr(), event: mendedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
-  return logs.map((l) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
+/** Deployment block of the rescue contract (public RPC limits getLogs ranges, so never start at 0). */
+const deployBlock = (): bigint => {
+  if (process.env.RESCUE_DEPLOY_BLOCK) return BigInt(process.env.RESCUE_DEPLOY_BLOCK);
+  return BigInt(loadDeployment(net()).blockNumber);
+};
+
+export async function getMended(fragmentId: number, fromBlock = deployBlock()) {
+  const logs = await getLogsChunked(publicClient() as any, { address: rescueAddr(), event: mendedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
+  return logs.map((l: any) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
 }
 
-export async function getFunded(fragmentId: number, fromBlock = 0n) {
-  const logs = await publicClient().getLogs({ address: rescueAddr(), event: fundedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
-  return logs.map((l) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
+export async function getFunded(fragmentId: number, fromBlock = deployBlock()) {
+  const logs = await getLogsChunked(publicClient() as any, { address: rescueAddr(), event: fundedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
+  return logs.map((l: any) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
 }

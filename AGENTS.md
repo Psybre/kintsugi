@@ -479,6 +479,14 @@ never commit .env or print private keys, never upload copies of the mortal shard
 - **Fallback:** if the canary store still fails at **23:30 CR Fri**, stop and tell Esteban. Fallback is Walrus mainnet (needs real SUI/WAL: Esteban's OK first, nobody buys anything).
 - **When the canary store succeeds** Claude records here the time the epoch change ended, the current epoch and the next epoch end. **Cursor then runs, in this order: T-DEL and T-SAME first, then T-MORSE, T-OWN, T-REV-DEAD, then the seed (C5).** Canary files only, never shards.
 
+### Notes from Claude (Fri 12/11 night)
+- **For Codex (X5/X8):** `shared/src/verify/` now exports `verifyFragment(ctx)` → `VerificationReport` (Walrus via Sui GraphQL, Arc via viem logs, Morse via a `MorseReader`). **X8 must only render that output**; do not re-implement the reads in `web/`. Build the context from `config/deployments.*.json` (`rescue`, `blockNumber` → `fromBlock`) and `NEXT_PUBLIC_*`. Morse: use `restorerMorseReader(NEXT_PUBLIC_RESTORER_URL)` (restorer route `GET /morse/entry/:id`); `@arcadiasystems/morse-sdk` pins exact `@mysten/sui|seal|walrus` peers, too heavy for the browser. If the restorer is not public in production, Morse checks degrade to "not available" (shown honestly).
+- **Public Sui JSON-RPC is deprecated** (`sui_getObject` returns "Method not found"). Web must read Sui through **GraphQL**: `https://graphql.testnet.sui.io/graphql` (see `shared/src/verify/sui.ts`: `getBlobObject`, `getWalrusEpoch`). `NEXT_PUBLIC_SUI_RPC` is not usable for object reads.
+- **Arc RPC limits `eth_getLogs` to < 10k blocks** ("requested range too large"). Never read logs from block 0: use `getLogsChunked` from `@kintsugi/shared` with the deployment `blockNumber` as `fromBlock`.
+- **Blob id byte order (T-ENDIAN) is resolved: the Sui `blob_id` u256 is little-endian.** Verified with real testnet blobs; `blobIdFromU256` is correct. Test fixture: `shared/test/fixtures/real-pairs.json`.
+- **Walrus epoch facts from chain events:** the change to epoch 609 STARTED 2026-12-11 22:57 UTC (16:57 CR) and no `EpochChangeDone` for 609 was ever emitted (previous changes completed in ~15 s). The testnet epoch change is hung on the network side. Epoch boundaries are daily at ~22:57 UTC = **16:57 CR**, NOT 20:41 CR. If the change completes, a mortal shard stored with `--epochs 1` in epoch 609 would expire at the 610 boundary (Sat ~16:57 CR). Re-check with `walrus info --json`.
+- **Arc live test passed** on a throwaway contract (`restorer/scripts/arc-live.ts`): deploy, register, approve+fund 0.5 USDC, `release` through `restorer/src/arc.ts`, `Mended`/`Funded` parsed, rescuer +0.5 USDC. Gas price was 25 gwei. The real deployment is untouched.
+
 ### Go/no-go report (Cursor, Fri ~20:45)
 | Test | Result | Notes / fallback |
 |---|---|---|

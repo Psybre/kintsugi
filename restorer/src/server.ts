@@ -40,6 +40,16 @@ app.get("/epoch", async (_req, res) => {
   try { res.json({ epoch: await walrus.currentEpoch() }); } catch (e: any) { err(res, 502, "INTERNAL", e.message); }
 });
 
+// Read-only Morse proxy for the browser verifier (the Morse SDK is too heavy/pinned for the browser).
+app.get("/morse/entry/:id", async (req, res) => {
+  const f = manifest().fragments.find((x) => String(x.entryId) === req.params.id);
+  if (!f) return err(res, 404, "BAD_REQUEST", "unknown entry");
+  try {
+    const e = await morse.entryGet(f.entryId);
+    res.json({ revisions: e.revisions.map((r) => ({ index: r.index, blobObjectId: r.blobObjectId, author: r.author })) });
+  } catch (e: any) { err(res, 502, "MORSE_FAILED", e.message); }
+});
+
 app.get("/nonce", (_req, res) => res.json({ nonce: randomBytes(12).toString("base64url") }));
 
 let stateCache: { at: number; body: unknown } | undefined;
