@@ -5,6 +5,8 @@ packages:
   - "web"
   - "art"
   - "scripts"
+onlyBuiltDependencies:
+  - esbuild
 allowBuilds:
   esbuild: true
   bufferutil: false

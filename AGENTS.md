@@ -178,12 +178,12 @@ Rows in the same time slot **run at the same time**. ⛔ marks a dependency: don
 | **Fri 20:45** | ⏸ **Go/no-go** (5 min): Cursor reports in §9; if it passes, everything continues | | | Read the report |
 | **Fri 20:45–21:30** | **A4** restorer: walrus.ts + morse.ts | **X3** vessel grid with mock data | **C5** testnet seed ⛔X1 · **C6** deploy + registration ⛔A2, C5 | — |
 | **Fri 21:30–00:30** | **A5** `restore` flow via CLI ⛔C5, C6 · **A6** `release` on Arc | **X4** states + cracks + SVG seams · **X5** real config/aggregator reads | **C7** Vercel + env · **C8** CI · **C9** CLI e2e ⛔A5 | Sleep 😴 |
-| **Sat 08:00–08:30** | Review last night's work | Review | (C10 moved to Sat 20:45, see schedule change below) | — |
+| **Sat 08:00–08:30** | Review last night's work | Review | (C10 moved to Sat 20:05, see schedule change below) | — |
 | **Sat 08:30–12:00** | **A7** HTTP server (`/state`, `/restore`, `/break`) · **A8** rescuer signature | **X6** wallet pledge ⛔A3 · **X7** "Return shard" upload ⛔A7 · **X8** verification panel | **C11** `break.ts` + take reset · **C12** Vercel deploy · **C13** web e2e | — |
 | **Sat 12:00–14:00** | **A9** security review + fixes | **X9** visual polish + History · **X10** README + diagram | **C14** full rehearsal against the video checklist | **E2**: try the demo as a user |
 | **Sat 14:00–17:00** | Fixes coming out of the video | UI fixes | **C15** recording support (dated terminal, reset) | **E3**: record and edit the video |
 | **Sat 17:00–19:00** | **A10** mainnet ⛔Esteban's OK | "Mainnet proof" text in the README | **C16** mainnet deploy ⛔OK · **C17** extend epochs of long-lived shards and manifest | **E4**: approve mainnet spending (yes/no) |
-| **Sat 19:00–21:00** | Code freeze | Freeze | **C10** (20:45) healthcheck: mortal shards dead? · **C18** final submission check | **E3b**: record the natural-death shot (Sat 20:45–21:30) · **E5**: **submit the form** (target Sat ~23:00, hard deadline Sun 08:00 CR) |
+| **Sat 19:00–21:00** | Code freeze | Freeze | **C10** (20:05) healthcheck: mortal shards dead? · **C18** final submission check | **E3b**: record the natural-death shot after the healthcheck · **E5**: **submit the form** (target Sat ~23:00, hard deadline Sun 08:00 CR) |
 
 ---
 
@@ -343,7 +343,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
 
 ### Phase 3 — Full product (Sat 08:00–12:00)
 
-- [ ] **C10 · Cursor · Sat 20:45 CR · 15 min** (moved from 08:00, see schedule change) — `scripts/healthcheck.ts`: state of all 12 (current epoch, end_epoch, aggregator HEAD). Report in §9 which mortal shards are **really dead**. If none died yet, note when the epoch changes.
+- [ ] **C10 · Cursor · Sat 20:05 CR · 15 min** (moved from 08:00, see schedule change) — `scripts/healthcheck.ts`: state of all 12 (current epoch, end_epoch, aggregator HEAD). Report in §9 which mortal shards are **really dead**. If none died yet, note when the epoch changes.
 - [x] **A7 · Claude · 90 min · ⛔A5, A6** — `restorer/src/server.ts` (Express + multer + CORS for localhost:3000 and the Vercel domain): `/health`, `/state`, `/epoch`, `/restore`, `/break/:id` (with `DEMO_ADMIN_TOKEN`). 5 MB limit. Logs without secrets. Commit `feat(restorer): http api`.
 - [x] **A8 · Claude · 30 min · ⛔A7** — `sig.ts`: verify the EIP-191 signature of `Kintsugi rescue: fragment {id}, nonce {n}` with single-use nonces (in memory). Commit `feat(restorer): rescuer signature check`.
 - [x] **X6 · Codex · 60 min · ⛔A3, C6** — Pledge: amount input → `approve` (6 decimals) → `fund` → toast with the Arcscan link → refreshes the pool and patrons. Disable the button if the wallet isn't on Arc testnet (offer to switch networks). Commit `feat(web): sponsor shard with usdc`.
@@ -473,7 +473,7 @@ never commit .env or print private keys, never upload copies of the mortal shard
 ### Schedule change (Fri 12/11 night, Esteban's decision; schedule only, not scope)
 - **Walrus testnet was stuck in an epoch change (epoch 609)** and `walrus store` fails (`NOT_REGISTERED`) until it ends. Epochs are 1 day; if epoch 609 started ~02:41 UTC (20:41 CR), epochs flip daily at ~20:41 CR and anything stored with `--epochs 1` expires Saturday ~20:41 CR (verify with `walrus info --json`).
 - **Primary demo path = on-demand break** (delete a long-lived shard's blob). Natural death of the mortal shards is a bonus shot.
-- **C10** (mortal-shard healthcheck) moves to **Sat 20:45 CR**. Record all video takes Saturday afternoon except the natural-death shot, recorded Sat 20:45–21:30 CR. Target submission Sat ~23:00 CR.
+- **C10** (mortal-shard healthcheck) moves to **Sat 20:05 CR**, just after the logged earliest epoch end of 02:01 UTC (Sat 20:01 CR). A later on-chain reading puts the daily boundary near 16:57 CR, so 20:05 still sees a death from either clock. Target submission Sat ~23:00 CR.
 - **Never schedule a restoration take near 20:41 CR:** stores fail during an epoch change.
 - **BROKEN** (UI and restorer) = aggregator 404 **or** the Blob object is expired/deleted on-chain.
 - **Fallback:** if the canary store still fails at **23:30 CR Fri**, stop and tell Esteban. Fallback is Walrus mainnet (needs real SUI/WAL: Esteban's OK first, nobody buys anything).
@@ -538,6 +538,7 @@ never commit .env or print private keys, never upload copies of the mortal shard
 - Fri 12/11 20:10 CR · Cursor · `KintsugiRescue` is deployed on Arc testnet at `0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46` (tx `0xed9607e2…`, block 76868046). `registerFragment` waits on `config/fragments.testnet.json` from the seed. C6 stays open until those 12 calls land.
 - Fri 12/11 23:50 CR · Cursor · Vercel preview is up at https://kintsugi-98u9utsxx-estebans-projects-9271b269.vercel.app (project `kintsugi`, root `web`, SSO off). Public `NEXT_PUBLIC_*` vars are set. The first build died on `ERR_PNPM_IGNORED_BUILDS` for bufferutil, keccak and utf-8-validate; those are now `allowBuilds: false`. Walrus epoch 609 was still changing at 20:53 CR, so the seed has not run.
 - Fri 12/12 00:00 CR · Cursor · Canary deadline had already passed with no certified store (Claude, 23:39). No mainnet action. C2, C3, T-ARC, C7 and C8 stay done. `config/deployments.testnet.json` matches the live contract `0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46` (bytecode present, not redeployed). All five Arc wallets still hold USDC. `scripts/break.ts` refuses shard-01..06 and waits until BROKEN (aggregator not 200, or the Blob object is deleted, uncertified, or expired). `scripts/healthcheck.ts` reports the same rule and exits quietly until `config/fragments.testnet.json` exists. Avast stays on; `scripts/setup.sh` names the HTTPS-scanning exception for `walrus.exe` and `sui.exe`. That exception is not applied yet: Avast Free has no CLI for it.
+- Fri 12/12 00:10 CR · Cursor · `scripts/seed.ts` and `scripts/register.ts` are written and not run. `seed.ts --check` hashes the twelve PNGs against the frozen list and computes blob IDs locally. A full run refuses to start if `config/fragments.testnet.json` exists and will not upload a shard already recorded in `demo/seed-progress.json`. Registration reuses `contracts/script/Register.s.sol` and refuses mainnet. C10 is Sat 20:05 CR. `pnpm-workspace.yaml` now lists `onlyBuiltDependencies: [esbuild]` alongside `allowBuilds.esbuild: true`.
 
 ---
 
