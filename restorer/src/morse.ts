@@ -20,21 +20,26 @@ export interface MorseEntry {
   raw: unknown;
 }
 
-/** Normalises `morse --json entry get`. Field names are checked defensively: see docs gaps. */
+/**
+ * Normalises `morse --json entry get` (CLI 0.14, from its renderEntry):
+ * `{ id, name, publicHead, draftHead, revisions: [{ id, contentType, blobRef: { kind: "blob", blobObjectId }, author, encrypted }] }`.
+ * IDs may be numbers or decimal strings (bigints are encoded as strings in --json).
+ */
 export function normaliseEntry(entryId: string | number, raw: any): MorseEntry {
-  const revs: any[] = findKey(raw, "revisions") ?? [];
+  const revs: any[] = raw?.revisions ?? findKey(raw, "revisions") ?? [];
   const revisions = (Array.isArray(revs) ? revs : []).map((r, i) => ({
-    index: i,
-    blobObjectId: findKey(r, "blobObjectId", "blobId", "id") as string | undefined,
-    contentType: findKey(r, "contentType") as string | undefined,
-    author: findKey(r, "author") as string | undefined,
+    index: r?.id !== undefined && r?.id !== null ? Number(r.id) : i,
+    // Never fall back to the revision's own `id`: it is the revision index, not a Sui object.
+    blobObjectId: (r?.blobRef?.blobObjectId ?? findKey(r?.blobRef, "blobObjectId") ?? r?.blobObjectId) as string | undefined,
+    contentType: r?.contentType as string | undefined,
+    author: r?.author as string | undefined,
   }));
-  const head = findKey(raw, "publicHead");
+  const head = raw?.publicHead ?? findKey(raw, "publicHead");
   return {
     entryId: String(entryId),
     name: findKey(raw, "name"),
     revisions,
-    publicHead: head === undefined ? undefined : Number(head),
+    publicHead: head === undefined || head === null ? undefined : Number(head),
     raw,
   };
 }
@@ -67,7 +72,10 @@ export async function publishDirect(entryId: string | number, file: string, epoc
   // Prefer re-reading the entry for the authoritative index (works whatever the publish output looks like).
   const entry = await entryGet(entryId);
   if (entry.revisions.length === 0) throw new CliError("morse", "PARSE", "entry has no revisions after publish");
-  return { revisionIndex: entry.publicHead ?? entry.revisions.length - 1, raw };
+  // CLI 0.14 prints `{ revisionId, digest, gasUsedMist }`; cross-check it against the entry's publicHead.
+  const fromOut = (raw as any)?.revisionId;
+  const revisionIndex = fromOut !== undefined && fromOut !== null ? Number(fromOut) : (entry.publicHead ?? entry.revisions.length - 1);
+  return { revisionIndex, raw };
 }
 
 export async function listEntries(): Promise<unknown> {
