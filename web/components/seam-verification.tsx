@@ -4,12 +4,14 @@ import { restorerMorseReader, verifyFragment, type VerificationReport } from "@k
 import { useEffect, useState } from "react";
 
 import { VerificationPanel } from "@/components/verification-panel";
-import { deployment } from "@/lib/deployment";
+import { publicStateContext } from "@/lib/live-state";
 import { manifest, usingMockManifest } from "@/lib/manifest-data";
 import { mockVerificationReport } from "@/lib/mock-verification";
 
 export function SeamVerification({ fragmentId }: { fragmentId: number }) {
-  const [report, setReport] = useState<VerificationReport>(() => mockVerificationReport(fragmentId));
+  const [report, setReport] = useState<VerificationReport | undefined>(() =>
+    usingMockManifest ? mockVerificationReport(fragmentId) : undefined,
+  );
   const [loading, setLoading] = useState(!usingMockManifest);
   const [error, setError] = useState<string>();
 
@@ -26,18 +28,19 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
       return;
     }
     const controller = new AbortController();
+    const proxyUrl = process.env.NEXT_PUBLIC_RESTORER_URL
+      ?? (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:8787" : undefined);
     setLoading(true);
     setError(undefined);
+    setReport(undefined);
     void verifyFragment({
-      network: "testnet",
+      ...publicStateContext,
       fragment,
-      rescueAddress: deployment.rescue as `0x${string}`,
-      fromBlock: BigInt(deployment.blockNumber),
-      aggregatorUrl: process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space",
-      arcRpc: process.env.NEXT_PUBLIC_ARC_RPC,
-      morse: restorerMorseReader(process.env.NEXT_PUBLIC_RESTORER_URL ?? "http://localhost:8787"),
+      morse: proxyUrl ? restorerMorseReader(proxyUrl) : undefined,
       signal: controller.signal,
-    }).then(setReport).catch((reason: unknown) => {
+    }).then((result) => {
+      if (!controller.signal.aborted) setReport(result);
+    }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Verification could not be loaded.");
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
@@ -50,7 +53,8 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
       {loading ? <p className="mb-4 text-xs uppercase tracking-[0.16em] text-gold">Reading public proofs…</p> : null}
       {usingMockManifest ? <p className="mb-4 text-xs text-amber-200/70">Preview data · switches automatically after the testnet seed.</p> : null}
       {error ? <p className="mb-4 border border-red-300/20 bg-red-300/5 p-3 text-sm text-red-200">{error}</p> : null}
-      <VerificationPanel report={report} />
+      {!usingMockManifest ? <p className="mb-4 text-xs text-parchment/55">Morse revision checks use the verifier’s read-only proxy when available.</p> : null}
+      {report?.fragmentId === fragmentId ? <VerificationPanel report={report} /> : null}
     </div>
   );
 }

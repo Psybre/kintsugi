@@ -1,16 +1,13 @@
 "use client";
 
-import type { FragmentState } from "@kintsugi/shared";
+import { formatUsdc, type FragmentState, type FragmentStatus } from "@kintsugi/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { SeamVerification } from "@/components/seam-verification";
-import { deployment } from "@/lib/deployment";
 import { readLiveFragmentStates } from "@/lib/live-state";
-import { manifest, usingMockManifest } from "@/lib/manifest-data";
+import { blobUrl, manifest, usingMockManifest } from "@/lib/manifest-data";
 import polygonData from "@/public/art/polygons.json";
-
-type FragmentStatus = "ALIVE" | "BROKEN" | "RESTORED";
 
 interface FragmentPolygon {
   id: number;
@@ -20,23 +17,27 @@ interface FragmentPolygon {
 }
 
 interface FragmentView extends FragmentPolygon {
-  status: FragmentStatus;
+  status: FragmentStatus | "Checking";
   breakReason?: "EXPIRED" | "RELEASED";
-  endEpoch: number;
+  endEpoch?: number;
   pool: string;
   patrons: number;
   originalBlobId: string;
 }
 
-const baseFragments = (polygonData.fragments as unknown as FragmentPolygon[]).map<FragmentView>((fragment) => ({
+const baseFragments = manifest.fragments.flatMap((record): FragmentView[] => {
+  const fragment = (polygonData.fragments as unknown as FragmentPolygon[]).find(({ id }) => id === record.id);
+  if (!fragment) return [];
+  return [{
   ...fragment,
-  status: fragment.id === 3 || fragment.id === 5 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
-  breakReason: fragment.id === 3 ? "EXPIRED" : fragment.id === 5 ? "RELEASED" : undefined,
-  endEpoch: fragment.id <= 6 ? 212 : 216,
-  pool: fragment.id === 7 ? "3.00" : "0.00",
-  patrons: fragment.id === 7 ? 2 : 0,
-  originalBlobId: manifest.fragments.find(({ id }) => id === fragment.id)?.originalBlobId ?? "",
-}));
+  status: !usingMockManifest ? "Checking" : fragment.id === 3 || fragment.id === 5 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
+  breakReason: usingMockManifest && fragment.id === 3 ? "EXPIRED" : usingMockManifest && fragment.id === 5 ? "RELEASED" : undefined,
+  endEpoch: record.endEpoch,
+  pool: usingMockManifest && fragment.id === 7 ? "3.00" : "0.00",
+  patrons: usingMockManifest && fragment.id === 7 ? 2 : 0,
+  originalBlobId: record.originalBlobId,
+  }];
+});
 
 function points(polygon: [number, number][]): string {
   return polygon.map(([x, y]) => `${x},${y}`).join(" ");
@@ -67,12 +68,7 @@ export function Vessel() {
     if (usingMockManifest) return;
     setRefreshing(true);
     try {
-      setLiveStates(await readLiveFragmentStates(manifest.fragments, {
-        aggregatorUrl: process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space",
-        suiRpcUrl: process.env.NEXT_PUBLIC_SUI_RPC ?? "https://fullnode.testnet.sui.io:443",
-        rescueAddress: deployment.rescue as `0x${string}`,
-        force,
-      }));
+      setLiveStates(await readLiveFragmentStates(force));
     } finally {
       setRefreshing(false);
     }
@@ -86,18 +82,20 @@ export function Vessel() {
       status: live.status,
       breakReason: live.status === "BROKEN" ? (live.mortal ? "EXPIRED" : "RELEASED") : undefined,
       endEpoch: live.endEpoch ?? fragment.endEpoch,
-      pool: live.pool,
+      pool: formatUsdc(BigInt(live.pool)),
       patrons: live.patrons,
     } satisfies FragmentView;
   }), [liveStates]);
   const selected = useMemo(() => fragments.find(({ id }) => id === selectedId) ?? fragments[0]!, [fragments, selectedId]);
   const hovered = hoveredId ? fragments.find(({ id }) => id === hoveredId) : undefined;
 
+  if (!selected) return <p>No artwork fragments are available.</p>;
+
   return (
     <section className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="lacquer-panel relative aspect-square overflow-hidden rounded-sm">
         <svg
-          aria-label="Kintsugi vessel split into twelve interactive shards"
+          aria-label={`Kintsugi vessel showing ${fragments.length} interactive shards`}
           className="h-full w-full"
           role="img"
           viewBox={`0 0 ${polygonData.canvas.width} ${polygonData.canvas.height}`}
@@ -111,7 +109,7 @@ export function Vessel() {
           </defs>
           {fragments.map((fragment) => (
             <g
-              aria-label={`Shard ${fragment.id}, ${(fragment.breakReason ?? fragment.status).toLowerCase()}, dies at epoch ${fragment.endEpoch}`}
+              aria-label={`Shard ${fragment.id}, ${(fragment.breakReason ?? fragment.status).toLowerCase()}`}
               className="group cursor-pointer focus:outline-none"
               key={fragment.id}
               onBlur={() => setHoveredId(null)}
@@ -137,7 +135,7 @@ export function Vessel() {
                   height={fragment.bbox.h}
                   href={usingMockManifest
                     ? `/art/shards/${fragment.slug}.png`
-                    : `${(process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space").replace(/\/$/, "")}/v1/blobs/${fragment.originalBlobId}`}
+                    : blobUrl(fragment.originalBlobId)}
                   preserveAspectRatio="none"
                   width={fragment.bbox.w}
                   x={fragment.bbox.x}
@@ -167,7 +165,7 @@ export function Vessel() {
                   x={fragment.bbox.x + fragment.bbox.w / 2}
                   y={fragment.bbox.y + fragment.bbox.h / 2}
                 >
-                  0xabc…123 · {fragment.pool} USDC · {fragment.patrons} patrons
+                  {usingMockManifest ? `0xabc…123 · ${fragment.pool} USDC · ${fragment.patrons} patrons` : "Verify gold seam"}
                 </text>
               ) : null}
             </g>
@@ -177,7 +175,7 @@ export function Vessel() {
           <div className="pointer-events-none absolute left-5 top-5 border border-gold/25 bg-lacquer/90 px-4 py-3 text-xs shadow-gold backdrop-blur">
             <span className="text-gold">Shard {String(hovered.id).padStart(2, "0")}</span>
             <span className="mx-2 text-parchment/25">·</span>
-            <span className="text-parchment/65">dies at epoch {hovered.endEpoch}</span>
+            <span className="text-parchment/65">{hovered.breakReason ?? (hovered.endEpoch === undefined ? hovered.status : `ends at epoch ${hovered.endEpoch}`)}</span>
           </div>
         ) : null}
         <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-4 border border-parchment/10 bg-lacquer/85 px-4 py-2 text-[0.62rem] uppercase tracking-[0.16em] text-parchment/60 backdrop-blur">
@@ -188,6 +186,11 @@ export function Vessel() {
       </div>
 
       <aside className="lacquer-panel rounded-sm p-7 lg:sticky lg:top-6">
+        {manifest.network === "mainnet" ? (
+          <p className="mb-4 text-xs text-parchment/55">
+            Live demo · {fragments.length} of 12 shards on Walrus mainnet · Rewards on Arc testnet
+          </p>
+        ) : null}
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-[0.65rem] uppercase tracking-[0.24em] text-gold/75">Selected piece</p>
@@ -204,7 +207,7 @@ export function Vessel() {
           </span>
         </div>
         <dl className="mt-8 divide-y divide-parchment/10 text-sm">
-          <div className="flex justify-between py-4"><dt className="text-parchment/45">Death epoch</dt><dd>{selected.endEpoch}</dd></div>
+          <div className="flex justify-between py-4"><dt className="text-parchment/45">Death epoch</dt><dd>{selected.endEpoch ?? "—"}</dd></div>
           <div className="flex justify-between py-4"><dt className="text-parchment/45">Rescue pool</dt><dd>{selected.pool} USDC</dd></div>
           <div className="flex justify-between py-4"><dt className="text-parchment/45">Patrons</dt><dd>{selected.patrons}</dd></div>
         </dl>

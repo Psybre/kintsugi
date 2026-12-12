@@ -1,13 +1,12 @@
 "use client";
 
-import type { FragmentState } from "@kintsugi/shared";
+import { formatUsdc, type FragmentState } from "@kintsugi/shared";
 import { useCallback, useEffect, useState } from "react";
 
 import { ReturnShard } from "@/components/return-shard";
 import { SponsorForm } from "@/components/sponsor-form";
-import { deployment } from "@/lib/deployment";
 import { readLiveFragmentStates } from "@/lib/live-state";
-import { manifest, usingMockManifest } from "@/lib/manifest-data";
+import { blobUrl, manifest, usingMockManifest } from "@/lib/manifest-data";
 
 function mockState(fragmentId: number): FragmentState {
   const fragment = manifest.fragments.find(({ id }) => id === fragmentId);
@@ -19,7 +18,7 @@ function mockState(fragmentId: number): FragmentState {
     originalBlobId: fragment?.originalBlobId ?? "",
     endEpoch: fragment?.endEpoch ?? (fragmentId <= 6 ? 212 : 216),
     aggregatorServes: fragmentId !== 3 && fragmentId !== 5,
-    pool: fragmentId === 7 ? "3" : "0",
+    pool: fragmentId === 7 ? "3000000" : "0",
     patrons: fragmentId === 7 ? 2 : 0,
     restorations: fragmentId === 7 ? 1 : 0,
   };
@@ -27,7 +26,7 @@ function mockState(fragmentId: number): FragmentState {
 
 export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
   const fragment = manifest.fragments.find(({ id }) => id === fragmentId);
-  const [state, setState] = useState<FragmentState>(() => mockState(fragmentId));
+  const [state, setState] = useState<FragmentState | undefined>(() => usingMockManifest ? mockState(fragmentId) : undefined);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -36,19 +35,14 @@ export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
     setRefreshing(true);
     setError(undefined);
     try {
-      const [next] = await readLiveFragmentStates([fragment], {
-        aggregatorUrl: process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space",
-        suiRpcUrl: process.env.NEXT_PUBLIC_SUI_RPC ?? "https://fullnode.testnet.sui.io:443",
-        rescueAddress: deployment.rescue as `0x${string}`,
-        force,
-      });
+      const next = (await readLiveFragmentStates(force)).find(({ id }) => id === fragmentId);
       if (next) setState(next);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Network state could not be loaded.");
     } finally {
       setRefreshing(false);
     }
-  }, [fragment]);
+  }, [fragment, fragmentId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -56,9 +50,8 @@ export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
     return <section className="lacquer-panel max-w-xl rounded-sm p-8 text-red-200">Unknown shard.</section>;
   }
 
-  const brokenLabel = state.status === "BROKEN" ? (state.mortal ? "Expired" : "Released") : state.status;
-  const aggregator = (process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space").replace(/\/$/, "");
-  const downloadUrl = usingMockManifest ? `/art/shards/${fragment.slug}.png` : `${aggregator}/v1/blobs/${fragment.originalBlobId}`;
+  const brokenLabel = state?.status === "BROKEN" ? (state.mortal ? "Expired" : "Released") : state?.status ?? "Checking";
+  const downloadUrl = usingMockManifest ? `/art/shards/${fragment.slug}.png` : blobUrl(fragment.originalBlobId);
 
   return (
     <section className="lacquer-panel max-w-xl rounded-sm p-8">
@@ -69,18 +62,18 @@ export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
         </button>
       </div>
       <dl className="mt-6 divide-y divide-parchment/10 text-sm">
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">End epoch</dt><dd>{state.endEpoch ?? "—"}</dd></div>
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">Rescue pool</dt><dd>{state.pool} USDC</dd></div>
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">Patrons</dt><dd>{state.patrons}</dd></div>
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">Restorations</dt><dd>{state.restorations}</dd></div>
+        <div className="flex justify-between py-3"><dt className="text-parchment/40">End epoch</dt><dd>{state?.endEpoch ?? "—"}</dd></div>
+        <div className="flex justify-between py-3"><dt className="text-parchment/40">Rescue pool</dt><dd>{state ? `${formatUsdc(BigInt(state.pool))} USDC` : "—"}</dd></div>
+        <div className="flex justify-between py-3"><dt className="text-parchment/40">Patrons</dt><dd>{state?.patrons ?? "—"}</dd></div>
+        <div className="flex justify-between py-3"><dt className="text-parchment/40">Restorations</dt><dd>{state?.restorations ?? "—"}</dd></div>
       </dl>
-      {state.status !== "BROKEN" ? (
+      {state && state.status !== "BROKEN" ? (
         <a className="mt-6 flex w-full items-center justify-center border border-parchment/15 px-4 py-3 text-xs uppercase tracking-[0.18em] text-parchment/60 transition hover:border-gold hover:text-gold" download={`${fragment.slug}.png`} href={downloadUrl}>
           Take a piece home
         </a>
       ) : null}
       <div className="mt-8"><SponsorForm fragmentId={fragmentId} onFunded={() => void refresh(true)} /></div>
-      <ReturnShard broken={state.status === "BROKEN"} fragmentId={fragmentId} />
+      <ReturnShard broken={state?.status === "BROKEN"} fragmentId={fragmentId} />
       {error ? <p className="mt-4 text-xs text-red-200">{error}</p> : null}
     </section>
   );

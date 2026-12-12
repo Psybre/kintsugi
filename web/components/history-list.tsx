@@ -4,7 +4,6 @@ import type { FragmentState } from "@kintsugi/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { deployment } from "@/lib/deployment";
 import { readLiveFragmentStates } from "@/lib/live-state";
 import { manifest, usingMockManifest } from "@/lib/manifest-data";
 
@@ -22,7 +21,7 @@ const previewStates: FragmentState[] = manifest.fragments.map((fragment) => ({
 }));
 
 export function HistoryList() {
-  const [states, setStates] = useState(previewStates);
+  const [states, setStates] = useState(usingMockManifest ? previewStates : []);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string>();
   const refresh = useCallback(async (force = false) => {
@@ -30,12 +29,7 @@ export function HistoryList() {
     setRefreshing(true);
     setError(undefined);
     try {
-      setStates(await readLiveFragmentStates(manifest.fragments, {
-        aggregatorUrl: process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space",
-        suiRpcUrl: process.env.NEXT_PUBLIC_SUI_RPC ?? "https://fullnode.testnet.sui.io:443",
-        rescueAddress: deployment.rescue as `0x${string}`,
-        force,
-      }));
+      setStates(await readLiveFragmentStates(force));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "History could not be refreshed.");
     } finally {

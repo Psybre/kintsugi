@@ -27,8 +27,8 @@ function ProofColumn({ title, checks }: { title: string; checks: VerificationChe
 }
 
 export function VerificationPanel({ report }: { report: VerificationReport }) {
-  const sameBlob = report.walrus[0];
-  const newStorage = report.walrus[1];
+  const sameBlob = report.walrus.find(({ label }) => label === "Restored blob ID equals the original blob ID" || label === "Original and restored blob IDs match");
+  const newStorage = report.walrus.find(({ label }) => label === "New Sui object ID (same content, new storage)" || label === "Storage object changed");
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -43,12 +43,12 @@ export function VerificationPanel({ report }: { report: VerificationReport }) {
       <div className="mb-5 grid gap-px border border-gold/15 bg-gold/15 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
         <div className="bg-ink p-4">
           <span className="text-[0.62rem] uppercase tracking-[0.18em] text-parchment/35">Content identity</span>
-          <strong className="mt-2 block font-serif text-xl text-parchment">Same blob ID {sameBlob?.ok ? "✓" : "✗"}</strong>
+          <strong className="mt-2 block font-serif text-xl text-parchment">Same blob ID {sameBlob ? (sameBlob.ok ? "✓" : "✗") : "—"}</strong>
         </div>
         <div className="flex items-center justify-center bg-ink px-4 font-serif text-2xl text-gold">→</div>
         <div className="bg-ink p-4">
           <span className="text-[0.62rem] uppercase tracking-[0.18em] text-parchment/35">Storage identity</span>
-          <strong className="mt-2 block font-serif text-xl text-parchment">Different object ID {newStorage?.ok ? "✓" : "✗"}</strong>
+          <strong className="mt-2 block font-serif text-xl text-parchment">Different object ID {newStorage ? (newStorage.ok ? "✓" : "✗") : "—"}</strong>
         </div>
       </div>
       <div className="grid gap-px overflow-hidden border border-gold/15 bg-gold/15 md:grid-cols-3">

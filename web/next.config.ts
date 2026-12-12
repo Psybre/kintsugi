@@ -1,15 +1,16 @@
 import type { NextConfig } from "next";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const realManifest = resolve(process.cwd(), "../config/fragments.testnet.json");
-const mockManifest = resolve(process.cwd(), "lib/mock-fragments.ts");
+const liveManifest = ["testnet", "mainnet"].flatMap((network) => [
+  resolve(process.cwd(), `../config/fragments.${network}.json`),
+  resolve(process.cwd(), `config/fragments.${network}.json`),
+]).find((path) => existsSync(path));
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@kintsugi/shared"],
-  webpack(config) {
-    config.resolve.alias["@kintsugi/fragment-source"] = existsSync(realManifest) ? realManifest : mockManifest;
-    return config;
+  env: {
+    NEXT_PUBLIC_FRAGMENT_MANIFEST: liveManifest ? readFileSync(liveManifest, "utf8") : "",
   },
 };
 
