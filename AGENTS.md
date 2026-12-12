@@ -484,6 +484,15 @@ never commit .env or print private keys, never upload copies of the mortal shard
 | T-ENDIAN | | Not run. |
 | Aggregator host / Arc RPC confirmed | ✅ | Aggregator `https://aggregator.walrus-testnet.walrus.space` (docs.wal.app). Arc RPC `https://rpc.testnet.arc.io`. Sui RPC `https://fullnode.testnet.sui.io:443`. |
 
+### Handoff for Claude (Fri 20:22 CR)
+`git pull` before reading the table above. T-ARC is done and the deployer is funded. No Circle faucet step is left.
+
+- `config/deployments.testnet.json` is on `main`. Rescue `0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46`, block 76868046. Local `.env` has `RESCUE_CONTRACT_ADDRESS` and `NEXT_PUBLIC_RESCUE_CONTRACT`.
+- `config/fragments.testnet.json` is not written yet. Walrus epoch 609 is still changing, and `walrus store` returns `NOT_REGISTERED` for `--epochs 1` and `--epochs 2`. Seed, T-MORSE, and the 12 `registerFragment` calls wait for one successful canary store. Do not upload `shard-01`…`shard-06` until that canary works.
+- Walrus 1.62.0: `C:/Users/pc/AppData/Local/bin/walrus.exe`. Config: `C:/Users/pc/.config/walrus/client_config.yaml`. Local `.env` now has `WALRUS_BIN` and `WALRUS_CONFIG`. The user PATH includes that directory; a shell opened before the install needs a restart, or `WALRUS_BIN`.
+- Flags confirmed against this binary. JSON is on stdout; logs are on stderr. `walrus blob-id <file> --json` returns `{ blobId }`. `walrus blob-status --blob-id <id> --json`. `walrus delete --object-ids <objectId> --yes`. `walrus info --json` puts the epoch at `epochInfo.currentEpoch`. This matches `restorer/src/walrus.ts`.
+- `MORSE_PUBLICATION` and `MORSE_COLLECTION_SHARDS` stay empty until the seed creates the publication. The committed `morse.ts` calls `entry get <entryId>` and relies on the active publication (`-P` / `-C` default). Morse is on PATH at `C:/nvm/nodejs/morse.ps1`.
+
 ### Seed (Cursor)
 - Seed time:  · Walrus epoch at seed:  · Publication:  · Manifest entry ID:
 
