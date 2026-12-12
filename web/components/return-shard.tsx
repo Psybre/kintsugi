@@ -1,7 +1,7 @@
 "use client";
 
 import type { RestoreResponse, RestoreStep } from "@kintsugi/shared";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useAccount, useSignMessage } from "wagmi";
 
 const pipeline: { key: RestoreStep; label: string }[] = [
@@ -21,7 +21,6 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const restorerUrl = process.env.NEXT_PUBLIC_RESTORER_URL ?? "http://localhost:8787";
-  const nonce = useMemo(() => crypto.randomUUID(), [fragmentId]);
 
   if (!broken) return null;
 
@@ -32,6 +31,9 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
     setCompleted([]);
     try {
       setActiveStep("computeBlobId");
+      const nonceResponse = await fetch(`${restorerUrl.replace(/\/$/, "")}/nonce`, { cache: "no-store" });
+      if (!nonceResponse.ok) throw new Error("The verifier could not issue a rescue nonce.");
+      const { nonce } = (await nonceResponse.json()) as { nonce: string };
       const message = `Kintsugi rescue: fragment ${fragmentId}, nonce ${nonce}`;
       const signature = await signMessageAsync({ message });
       const body = new FormData();

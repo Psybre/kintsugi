@@ -347,7 +347,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
 - [x] **A7 · Claude · 90 min · ⛔A5, A6** — `restorer/src/server.ts` (Express + multer + CORS for localhost:3000 and the Vercel domain): `/health`, `/state`, `/epoch`, `/restore`, `/break/:id` (with `DEMO_ADMIN_TOKEN`). 5 MB limit. Logs without secrets. Commit `feat(restorer): http api`.
 - [x] **A8 · Claude · 30 min · ⛔A7** — `sig.ts`: verify the EIP-191 signature of `Kintsugi rescue: fragment {id}, nonce {n}` with single-use nonces (in memory). Commit `feat(restorer): rescuer signature check`.
 - [ ] **X6 · Codex · 60 min · ⛔A3, C6** — Pledge: amount input → `approve` (6 decimals) → `fund` → toast with the Arcscan link → refreshes the pool and patrons. Disable the button if the wallet isn't on Arc testnet (offer to switch networks). Commit `feat(web): sponsor shard with usdc`.
-- [ ] **X7 · Codex · 60 min · ⛔A7, A8** — "Return shard":
+- [x] **X7 · Codex · 60 min · ⛔A7, A8** — "Return shard":
   - Only when the shard is BROKEN: connect wallet → sign → choose file → `POST /restore`.
   - Step-by-step progress, with names matching the pipeline: computing blob ID → same blob ID ✓ → Morse revision ✓ → certified ✓ → Arc payout ✓.
   - `FOREIGN_SHARD` error with the message "This shard belongs to another vessel" and a rejection animation.
