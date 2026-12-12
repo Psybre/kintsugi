@@ -1,0 +1,72 @@
+import { createPublicClient, createWalletClient, http, parseAbiItem, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { arcTestnet, arcMainnet, kintsugiRescueAbi, type KintsugiNetwork } from "@kintsugi/shared";
+
+const net = (): KintsugiNetwork => (process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet");
+const chain = () => (net() === "mainnet" ? arcMainnet : arcTestnet);
+const rpc = () => process.env.ARC_TESTNET_RPC || process.env.ARC_MAINNET_RPC || undefined;
+const rescueAddr = () => {
+  const a = process.env.RESCUE_CONTRACT_ADDRESS;
+  if (!a) throw new Error("RESCUE_CONTRACT_ADDRESS not set");
+  return a as Hex;
+};
+
+export const publicClient = () => createPublicClient({ chain: chain(), transport: http(rpc()) });
+
+export interface ReleaseArgs {
+  fragmentId: number;
+  rescuer: Hex;
+  blobIdHex: Hex;
+  morseRevision: number;
+  suiObjectIdHex: Hex;
+}
+
+/** Calls release() with the verifier key and waits for the receipt. Throws if the tx reverts. */
+export async function release(a: ReleaseArgs): Promise<{ txHash: Hex; amount: bigint }> {
+  const pk = process.env.VERIFIER_PRIVATE_KEY as Hex | undefined;
+  if (!pk) throw new Error("VERIFIER_PRIVATE_KEY not set");
+  const account = privateKeyToAccount(pk);
+  const pc = publicClient();
+  const wc = createWalletClient({ account, chain: chain(), transport: http(rpc()) });
+  const amount = (await pc.readContract({ address: rescueAddr(), abi: kintsugiRescueAbi, functionName: "pool", args: [BigInt(a.fragmentId)] })) as bigint;
+  const { request } = await pc.simulateContract({
+    account,
+    address: rescueAddr(),
+    abi: kintsugiRescueAbi,
+    functionName: "release",
+    args: [BigInt(a.fragmentId), a.rescuer, a.blobIdHex, BigInt(a.morseRevision), a.suiObjectIdHex],
+  });
+  const txHash = await wc.writeContract(request);
+  const rc = await pc.waitForTransactionReceipt({ hash: txHash });
+  if (rc.status !== "success") throw new Error(`release tx reverted: ${txHash}`);
+  return { txHash, amount };
+}
+
+export async function poolOf(fragmentId: number): Promise<{ pool: bigint; patrons: bigint; restorations: bigint }> {
+  const pc = publicClient();
+  const c = { address: rescueAddr(), abi: kintsugiRescueAbi } as const;
+  const id = [BigInt(fragmentId)] as const;
+  const [pool, patrons, restorations] = await Promise.all([
+    pc.readContract({ ...c, functionName: "pool", args: id }),
+    pc.readContract({ ...c, functionName: "patronCount", args: id }),
+    pc.readContract({ ...c, functionName: "restorations", args: id }),
+  ]);
+  return { pool: pool as bigint, patrons: patrons as bigint, restorations: restorations as bigint };
+}
+
+const mendedEvent = parseAbiItem(
+  "event Mended(uint256 indexed fragmentId, uint256 indexed cycle, address indexed rescuer, uint256 amount, bytes32 blobId, uint64 morseRevision, bytes32 suiObjectId, uint256 patrons)",
+);
+const fundedEvent = parseAbiItem(
+  "event Funded(uint256 indexed fragmentId, address indexed patron, uint256 amount, uint256 newPool)",
+);
+
+export async function getMended(fragmentId: number, fromBlock = 0n) {
+  const logs = await publicClient().getLogs({ address: rescueAddr(), event: mendedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
+  return logs.map((l) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
+}
+
+export async function getFunded(fragmentId: number, fromBlock = 0n) {
+  const logs = await publicClient().getLogs({ address: rescueAddr(), event: fundedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
+  return logs.map((l) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
+}
