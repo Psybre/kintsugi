@@ -16,6 +16,8 @@ export class CliError extends Error {
 export interface RunOpts {
   timeoutMs?: number;
   env?: Record<string, string | undefined>;
+  /** false = env is the complete child environment (inherited vars are dropped). Default true. */
+  extendEnv?: boolean;
   input?: string;
 }
 
@@ -25,7 +27,7 @@ export async function run(tool: string, bin: string, args: string[], opts: RunOp
     const r = await execa(bin, args, {
       timeout: opts.timeoutMs ?? 120_000,
       env: opts.env,
-      extendEnv: true,
+      extendEnv: opts.extendEnv ?? true,
       input: opts.input,
       reject: true,
       stdin: opts.input === undefined ? "ignore" : "pipe",

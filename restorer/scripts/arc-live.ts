@@ -1,6 +1,6 @@
 // Live Arc check: deploys a THROWAWAY KintsugiRescue, registers a dummy fragment,
 // funds it from patronA and releases through src/arc.ts. Does not touch the real deployment.
-import "dotenv/config";
+import "../src/env";
 import { config } from "dotenv";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

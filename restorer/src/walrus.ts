@@ -1,14 +1,10 @@
 import { createHash } from "node:crypto";
-import { WALRUS_AGGREGATOR } from "@kintsugi/shared";
 import { CliError, findKey, parseJsonOutput, run } from "./exec";
+import { aggregatorUrl, walrusGlobalArgs } from "./net";
 
 const bin = () => process.env.WALRUS_BIN ?? "walrus";
-const cfg = () => (process.env.WALRUS_CONFIG ? ["--config", process.env.WALRUS_CONFIG] : []);
-const aggregator = () => {
-  const net = process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet";
-  const a = process.env.WALRUS_AGGREGATOR_URL ?? WALRUS_AGGREGATOR[net];
-  return a.replace(/\/+$/, "");
-};
+const cfg = walrusGlobalArgs;
+const aggregator = aggregatorUrl;
 
 const J = (out: string) => parseJsonOutput("walrus", out);
 

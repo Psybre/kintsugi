@@ -1,9 +1,10 @@
-import "dotenv/config";
+import "./env";
 import { resolve } from "node:path";
 import { loadManifest } from "@kintsugi/shared/node";
 import type { Hex } from "@kintsugi/shared";
 import { realDeps } from "./deps";
 import { restore, RestoreFailure } from "./verify";
+import { arcNetwork, storageNetwork } from "./net";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -20,7 +21,7 @@ async function main() {
   const file = arg("file");
   const rescuer = arg("rescuer") as Hex | undefined;
   if (!id || !file || !rescuer) throw new Error("--id, --file and --rescuer are required");
-  const manifest = loadManifest((process.env.KINTSUGI_NETWORK as any) ?? "testnet");
+  const manifest = loadManifest(storageNetwork());
   const fragment = manifest.fragments.find((f) => f.id === id);
   if (!fragment) throw new Error(`fragment ${id} not in manifest`);
   try {
@@ -28,6 +29,7 @@ async function main() {
       fragment,
       file: resolve(file),
       rescuer,
+      network: arcNetwork(),
       epochs: arg("epochs") ? Number(arg("epochs")) : undefined,
       onStep: (s) => console.error(`✓ ${s}`),
     });

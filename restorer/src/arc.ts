@@ -3,12 +3,19 @@ import { privateKeyToAccount } from "viem/accounts";
 import { arcTestnet, arcMainnet, kintsugiRescueAbi, getLogsChunked, type KintsugiNetwork } from "@kintsugi/shared";
 import { loadDeployment } from "@kintsugi/shared/node";
 
-const net = (): KintsugiNetwork => (process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet");
+import { arcNetwork, assertArcAllowed } from "./net";
+
+const net = (): KintsugiNetwork => arcNetwork();
 const chain = () => (net() === "mainnet" ? arcMainnet : arcTestnet);
 const rpc = () => (net() === "mainnet" ? process.env.ARC_MAINNET_RPC : process.env.ARC_TESTNET_RPC) || undefined;
 const rescueAddr = () => {
-  const a = process.env.RESCUE_CONTRACT_ADDRESS;
-  if (!a) throw new Error("RESCUE_CONTRACT_ADDRESS not set");
+  // RESCUE_CONTRACT_ADDRESS_<NET> wins; the un-suffixed RESCUE_CONTRACT_ADDRESS in .env is the testnet contract,
+  // so it only counts on testnet. Otherwise use config/deployments.<ARC_NETWORK>.json.
+  const a =
+    process.env[`RESCUE_CONTRACT_ADDRESS_${net().toUpperCase()}`] ||
+    (net() === "testnet" ? process.env.RESCUE_CONTRACT_ADDRESS : undefined) ||
+    (() => { try { return loadDeployment(net()).rescue; } catch { return undefined; } })();
+  if (!a) throw new Error(`RESCUE_CONTRACT_ADDRESS not set and no config/deployments.${net()}.json`);
   return a as Hex;
 };
 
@@ -24,6 +31,7 @@ export interface ReleaseArgs {
 
 /** Calls release() with the verifier key and waits for the receipt. Throws if the tx reverts. */
 export async function release(a: ReleaseArgs): Promise<{ txHash: Hex; amount: bigint }> {
+  assertArcAllowed();
   const pk = process.env.VERIFIER_PRIVATE_KEY as Hex | undefined;
   if (!pk) throw new Error("VERIFIER_PRIVATE_KEY not set");
   const account = privateKeyToAccount(pk);

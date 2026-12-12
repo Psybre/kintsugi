@@ -1,5 +1,10 @@
 import type { Hex, Fragment, RestoreError, RestoreResult, RestoreStep } from "@kintsugi/shared";
+import { storageNetwork } from "./net";
 import { blobIdToBytes32, suiObjectIdToBytes32, arcTxUrl } from "@kintsugi/shared";
+
+/** Storage epochs for the restored blob: RESTORE_EPOCHS, else 2 on mainnet (2-week epochs, real WAL) and 5 on testnet. */
+const defaultEpochs = () =>
+  Number(process.env.RESTORE_EPOCHS) || (storageNetwork() === "mainnet" ? 2 : 5);
 
 /** Adapter surface the pipeline needs; real impls are walrus.ts / morse.ts / arc.ts. */
 export interface Deps {
@@ -82,7 +87,7 @@ export async function restore(deps: Deps, input: RestoreInput): Promise<RestoreR
     return finishArc(deps, input, done, { blobId, originalHex, revisionIndex, newObjectId, author, endEpoch: pend.endEpoch, certifiedEpoch: pend.certifiedEpoch, readSha: pend.sha });
   }
   try {
-    const pub = await deps.publishDirect(f.entryId, file, input.epochs ?? 5);
+    const pub = await deps.publishDirect(f.entryId, file, input.epochs ?? defaultEpochs());
     revisionIndex = pub.revisionIndex;
     const entry = await deps.entryGet(f.entryId);
     const rev = entry.revisions[revisionIndex] ?? entry.revisions[entry.revisions.length - 1];

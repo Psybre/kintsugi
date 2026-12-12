@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,7 +15,10 @@ import { restore, RestoreFailure } from "./verify";
 import { checkRescuerSignature } from "./sig";
 import { fragmentState } from "./state";
 
-const net = (process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet") as "testnet" | "mainnet";
+import { arcNetwork, storageNetwork } from "./net";
+
+const storageNet = storageNetwork();
+const arcNet = arcNetwork();
 const PORT = Number(process.env.RESTORER_PORT ?? 8787);
 const MAX_BYTES = 5 * 1024 * 1024;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -27,13 +30,13 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX
 
 const err = (res: express.Response, status: number, code: RestoreError["code"], message: string) =>
   res.status(status).json({ ok: false, code, message } satisfies RestoreError);
-const manifest = () => loadManifest(net);
+const manifest = () => loadManifest(storageNet);
 const inFlight = new Set<number>(); // one restore per fragment at a time
 
 app.get("/health", async (_req, res) => {
-  const d = (() => { try { return loadDeployment(net); } catch { return undefined; } })();
+  const d = (() => { try { return loadDeployment(arcNet); } catch { return undefined; } })();
   const [w, m] = await Promise.all([walrus.walrusVersion().catch(() => "unavailable"), morse.morseVersion().catch(() => "unavailable")]);
-  res.json({ ok: true, network: net, walrus: w, morse: m, rescue: d?.rescue, verifier: d?.verifier });
+  res.json({ ok: true, network: { storage: storageNet, arc: arcNet }, walrus: w, morse: m, rescue: d?.rescue, verifier: d?.verifier });
 });
 
 app.get("/epoch", async (_req, res) => {
@@ -80,7 +83,7 @@ app.post("/restore", upload.single("file"), async (req, res) => {
   try {
     const file = join(dir, "shard.png");
     await writeFile(file, req.file.buffer);
-    res.json(await restore(realDeps, { fragment, file, rescuer, network: net }));
+    res.json(await restore(realDeps, { fragment, file, rescuer, network: arcNet }));
   } catch (e: any) {
     if (e instanceof RestoreFailure) return res.status(e.httpStatus).json(e.body);
     console.error("restore failed:", e.message);
@@ -114,4 +117,4 @@ app.use((e: any, _req: express.Request, res: express.Response, _next: express.Ne
   err(res, 500, "INTERNAL", "internal error");
 });
 
-app.listen(PORT, () => console.log(`kintsugi restorer on :${PORT} (${net})`));
+app.listen(PORT, () => console.log(`kintsugi restorer on :${PORT} (storage ${storageNet}, arc ${arcNet})`));

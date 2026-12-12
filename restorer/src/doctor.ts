@@ -1,6 +1,6 @@
 // Pre-flight check for demo day: `pnpm --filter restorer doctor`.
 // Read-only: sends no transactions, stores nothing. Prints names and public addresses only, never secrets.
-import "dotenv/config";
+import "./env";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { formatUnits, type Hex } from "viem";
@@ -11,6 +11,7 @@ import { publicClient } from "./arc";
 import * as walrus from "./walrus";
 import * as morse from "./morse";
 import { parseJsonOutput, run } from "./exec";
+import { arcNetwork, morseEnv, morseGlobalArgs, storageNetwork, walrusGlobalArgs } from "./net";
 
 type Row = { ok: boolean | "warn"; name: string; detail?: string };
 const rows: Row[] = [];
@@ -23,9 +24,10 @@ const attempt = async (name: string, f: () => Promise<string | void>) => {
   }
 };
 
-const net = process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet";
+const net = storageNetwork();
 
 async function main() {
+  add(true, "networks", `storage (Walrus/Morse/Sui) ${net} · arc ${arcNetwork()}`);
   // 1. Environment (names only)
   for (const k of ["VERIFIER_PRIVATE_KEY", "RESCUE_CONTRACT_ADDRESS", "MORSE_PRIVATE_KEY"]) add(!!process.env[k], `env ${k}`, process.env[k] ? "set" : "missing");
   const tok = process.env.DEMO_ADMIN_TOKEN ?? "";
@@ -37,11 +39,7 @@ async function main() {
 
   // 3. Walrus network state
   await attempt("walrus epoch", async () => {
-    const out = await run("walrus", process.env.WALRUS_BIN ?? "walrus", [
-      ...(process.env.WALRUS_CONFIG ? ["--config", process.env.WALRUS_CONFIG] : []),
-      "info",
-      "--json",
-    ]);
+    const out = await run("walrus", process.env.WALRUS_BIN ?? "walrus", [...walrusGlobalArgs(), "info", "--json"]);
     const epoch = await walrus.currentEpoch();
     if (out.includes("Epoch change is currently in progress")) throw new Error(`epoch ${epoch}: epoch change in progress, stores will fail`);
     return `epoch ${epoch}, stores should work`;
@@ -51,13 +49,15 @@ async function main() {
   await attempt("morse active publication", async () => {
     const raw: any = parseJsonOutput(
       "morse",
-      await run("morse", process.env.MORSE_BIN ?? "morse", ["--json", "--network", process.env.MORSE_NETWORK ?? net, "status"], {
-        env: { MORSE_PRIVATE_KEY: process.env.MORSE_PRIVATE_KEY },
+      await run("morse", process.env.MORSE_BIN ?? "morse", [...morseGlobalArgs(), "status"], {
+        env: morseEnv(),
+        extendEnv: false,
         timeoutMs: 30_000,
       }),
     );
     const pub = raw?.publication ?? raw?.activePublication;
     const col = raw?.collection ?? raw?.activeCollection;
+    if (raw?.network && raw.network !== net) throw new Error(`morse resolved network ${raw.network}, expected ${net}`);
     if (!pub) throw new Error("no active publication: run `morse use <publication> shards` after the seed");
     return `publication ${typeof pub === "object" ? JSON.stringify(pub).slice(0, 60) : pub}, collection ${col ?? "none"}`;
   });
@@ -123,7 +123,7 @@ async function main() {
   if (fragments.length) {
     const served = await Promise.all(fragments.map((f) => walrus.headAggregator(f.originalBlobId).catch(() => false)));
     const down = fragments.filter((_, i) => !served[i]).map((f) => f.slug);
-    add(down.length === 0 ? true : "warn", "aggregator serves shards", down.length ? `not served (BROKEN): ${down.join(", ")}` : "all 12");
+    add(down.length === 0 ? true : "warn", "aggregator serves shards", down.length ? `not served (BROKEN): ${down.join(", ")}` : `all ${fragments.length}`);
   }
 
   for (const r of rows) console.log(`${r.ok === true ? "✅" : r.ok === "warn" ? "⚠️ " : "❌"} ${r.name}${r.detail ? ` — ${r.detail}` : ""}`);

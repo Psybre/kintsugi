@@ -1,10 +1,11 @@
 import { CliError, findKey, parseJsonOutput, run } from "./exec";
+import { morseEnv, morseGlobalArgs, morseTargetArgs } from "./net";
 
 const bin = () => process.env.MORSE_BIN ?? "morse";
-const base = () => ["--json", "--network", process.env.MORSE_NETWORK ?? process.env.KINTSUGI_NETWORK ?? "testnet"];
-const env = () => ({ MORSE_PRIVATE_KEY: process.env.MORSE_PRIVATE_KEY });
+const base = morseGlobalArgs;
+const env = morseEnv;
 const J = (out: string) => parseJsonOutput("morse", out);
-const go = (args: string[], timeoutMs = 180_000) => run("morse", bin(), [...base(), ...args], { env: env(), timeoutMs });
+const go = (args: string[], timeoutMs = 180_000) => run("morse", bin(), [...base(), ...args], { env: env(), extendEnv: false, timeoutMs });
 
 export interface MorseRevision {
   index: number;
@@ -45,12 +46,12 @@ export function normaliseEntry(entryId: string | number, raw: any): MorseEntry {
 }
 
 export async function entryGet(entryId: string | number): Promise<MorseEntry> {
-  return normaliseEntry(entryId, J(await go(["entry", "get", String(entryId)])));
+  return normaliseEntry(entryId, J(await go(["entry", "get", String(entryId), ...morseTargetArgs()])));
 }
 
 /** Reads entry content to a file (bytes). `viaAggregator` is recommended for fresh uploads on testnet. */
 export async function entryRead(entryId: string | number, outPath: string, rev?: number, viaAggregator = true): Promise<void> {
-  const args = ["entry", "read", String(entryId)];
+  const args = ["entry", "read", String(entryId), ...morseTargetArgs()];
   if (rev !== undefined) args.push(String(rev));
   args.push("--out", outPath);
   if (viaAggregator) args.push("--via-aggregator");
@@ -64,7 +65,7 @@ export interface PublishResult {
 
 /** Publishes a new public revision directly. The caller must hold a PublisherCap for the publication. */
 export async function publishDirect(entryId: string | number, file: string, epochs: number, contentType = "image/png"): Promise<PublishResult> {
-  const out = await go(["revision", "publish-direct", String(entryId), "--file", file, "--content-type", contentType, "--epochs", String(epochs)], 300_000);
+  const out = await go(["revision", "publish-direct", String(entryId), ...morseTargetArgs(), "--file", file, "--content-type", contentType, "--epochs", String(epochs)], 300_000);
   let raw: unknown = undefined;
   try {
     raw = J(out);
@@ -79,7 +80,7 @@ export async function publishDirect(entryId: string | number, file: string, epoc
 }
 
 export async function listEntries(): Promise<unknown> {
-  return J(await go(["entry", "list", "--all"]));
+  return J(await go(["entry", "list", "--all", ...morseTargetArgs()]));
 }
 
 export async function morseVersion(): Promise<string> {
