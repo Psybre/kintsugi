@@ -42,11 +42,14 @@ app.get("/epoch", async (_req, res) => {
 
 app.get("/nonce", (_req, res) => res.json({ nonce: randomBytes(12).toString("base64url") }));
 
+let stateCache: { at: number; body: unknown } | undefined;
 app.get("/state", async (_req, res) => {
   try {
+    if (stateCache && Date.now() - stateCache.at < 5_000) return res.json(stateCache.body);
     const epoch = await walrus.currentEpoch().catch(() => undefined);
     const fragments = await Promise.all(manifest().fragments.map((f) => fragmentState(f, epoch)));
-    res.json({ epoch, fragments });
+    stateCache = { at: Date.now(), body: { epoch, fragments } };
+    res.json(stateCache.body);
   } catch (e: any) { err(res, 500, "INTERNAL", e.message); }
 });
 
@@ -81,7 +84,7 @@ app.post("/restore", upload.single("file"), async (req, res) => {
 app.post("/break/:id", async (req, res) => {
   const token = process.env.DEMO_ADMIN_TOKEN;
   const given = String(req.header("x-admin-token") ?? "");
-  const ok = !!token && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token));
+  const ok = !!token && token.length >= 16 && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token));
   if (!ok) return err(res, 401, "UNAUTHORIZED", "admin token required");
   const f = manifest().fragments.find((x) => x.id === Number(req.params.id));
   if (!f) return err(res, 404, "BAD_REQUEST", "unknown fragment");

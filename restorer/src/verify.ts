@@ -18,7 +18,7 @@ export interface Deps {
  * Morse revisions published whose Arc payout has not succeeded yet. Only these may be paid
  * without the shard being BROKEN (retry-Arc-only). In memory: lost on restart.
  */
-export const pendingArc = new Map<number, { revisionIndex: number; objectId: string; author?: string; endEpoch: number; certifiedEpoch?: number; sha: string }>();
+export const pendingArc = new Map<number, { rescuer: string; revisionIndex: number; objectId: string; author?: string; endEpoch: number; certifiedEpoch?: number; sha: string }>();
 
 export class RestoreFailure extends Error {
   constructor(public readonly body: RestoreError, public readonly httpStatus: number) {
@@ -65,6 +65,8 @@ export async function restore(deps: Deps, input: RestoreInput): Promise<RestoreR
   mark("blobIdMatch");
 
   const pend = pendingArc.get(f.id);
+  if (pend && pend.rescuer.toLowerCase() !== rescuer.toLowerCase())
+    throw fail("NOT_BROKEN", `fragment ${f.id} was already restored; payout is pending for another rescuer`, done, 409);
   if (alive && !pend && !input.allowAlive) throw fail("NOT_BROKEN", `fragment ${f.id} is not broken`, done, 409);
 
   // 4-5. Morse revision (skip if the entry already points at a live, certified blob with this id)
@@ -108,7 +110,7 @@ export async function restore(deps: Deps, input: RestoreInput): Promise<RestoreR
     throw fail("READBACK_MISMATCH", "bytes read back differ from the original sha256", done, 502);
   mark("readback");
 
-  pendingArc.set(f.id, { revisionIndex, objectId: newObjectId, author, endEpoch: st.endEpoch, certifiedEpoch: st.initialCertifiedEpoch, sha: readSha });
+  pendingArc.set(f.id, { rescuer, revisionIndex, objectId: newObjectId, author, endEpoch: st.endEpoch, certifiedEpoch: st.initialCertifiedEpoch, sha: readSha });
   return finishArc(deps, input, done, { blobId, originalHex, revisionIndex, newObjectId, author, endEpoch: st.endEpoch, certifiedEpoch: st.initialCertifiedEpoch, readSha });
 }
 

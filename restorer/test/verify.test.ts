@@ -47,6 +47,12 @@ describe("arc retry", () => {
     expect(publishDirect).toHaveBeenCalledTimes(1);
     expect(pendingArc.size).toBe(0);
   });
+  it("does not let another rescuer collect a pending payout", async () => {
+    pendingArc.clear();
+    pendingArc.set(7, { rescuer: rescuer, revisionIndex: 1, objectId: "0x02", endEpoch: 9, sha: "ab".repeat(32) });
+    const other = ("0x" + "22".repeat(20)) as `0x${string}`;
+    await expect(restore(mk(), { fragment: frag, file: "x", rescuer: other })).rejects.toMatchObject({ body: { code: "NOT_BROKEN" } });
+  });
 });
 
 describe("restore pipeline", () => {

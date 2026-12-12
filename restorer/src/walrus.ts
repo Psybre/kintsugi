@@ -89,7 +89,11 @@ export async function headAggregator(blobId: string, timeoutMs = 15_000): Promis
 export async function readAggregator(blobId: string, timeoutMs = 60_000): Promise<Buffer> {
   const r = await fetch(`${aggregator()}/v1/blobs/${blobId}`, { signal: AbortSignal.timeout(timeoutMs) });
   if (!r.ok) throw new CliError("walrus", "EXIT", `aggregator returned ${r.status} for ${blobId}`);
-  return Buffer.from(await r.arrayBuffer());
+  const len = Number(r.headers.get("content-length") ?? 0);
+  if (len > 20 * 1024 * 1024) throw new CliError("walrus", "EXIT", "aggregator blob too large");
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > 20 * 1024 * 1024) throw new CliError("walrus", "EXIT", "aggregator blob too large");
+  return buf;
 }
 
 export const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
