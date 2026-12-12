@@ -6,7 +6,8 @@ import {stdJson} from "forge-std/StdJson.sol";
 import {KintsugiRescue} from "../src/KintsugiRescue.sol";
 
 /// Registers every fragment of config/fragments.<NETWORK>.json (default: testnet).
-/// Env: DEPLOYER_PRIVATE_KEY, RESCUE_CONTRACT_ADDRESS, optional KINTSUGI_NETWORK
+/// Env: DEPLOYER_PRIVATE_KEY, RESCUE_CONTRACT_ADDRESS, optional KINTSUGI_NETWORK,
+/// optional FRAGMENT_IDS="7" or "7,8" to register only those (mainnet registers a single shard).
 contract Register is Script {
     using stdJson for string;
 
@@ -16,7 +17,7 @@ contract Register is Script {
         KintsugiRescue rescue = KintsugiRescue(vm.envAddress("RESCUE_CONTRACT_ADDRESS"));
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
 
-        // Optional FRAGMENT_IDS filter is not needed: skip ones already registered.
+        uint256[] memory only = vm.envOr("FRAGMENT_IDS", ",", new uint256[](0));
         uint256 n = 0;
         while (json.keyExists(string.concat(".fragments[", vm.toString(n), "].id"))) n++;
 
@@ -24,6 +25,7 @@ contract Register is Script {
         for (uint256 i = 0; i < n; i++) {
             string memory base = string.concat(".fragments[", vm.toString(i), "]");
             uint256 id = json.readUint(string.concat(base, ".id"));
+            if (!_selected(only, id)) continue;
             bytes32 blobId = json.readBytes32(string.concat(base, ".originalBlobIdHex"));
             if (rescue.originalBlobId(id) == bytes32(0)) {
                 rescue.registerFragment(id, blobId);
@@ -31,5 +33,11 @@ contract Register is Script {
             }
         }
         vm.stopBroadcast();
+    }
+
+    function _selected(uint256[] memory only, uint256 id) internal pure returns (bool) {
+        if (only.length == 0) return true;
+        for (uint256 i = 0; i < only.length; i++) if (only[i] == id) return true;
+        return false;
     }
 }
