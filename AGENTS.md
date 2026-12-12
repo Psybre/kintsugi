@@ -370,7 +370,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
   - the README doesn't promise more than the project does.
   - Commit the fixes.
 - [x] **X9 · Codex · 60 min** — Polish: subtle crack animation, gold glow, `/history` (per-shard timeline: seed → death → restoration, with links), minimal responsive layout, favicon, OG metadata.
-- [ ] **X10 · Codex · 60 min** — `README.md`:
+- [x] **X10 · Codex · 60 min** — `README.md`:
   1. pitch;
   2. "Verify in 2 minutes without a wallet" (links: Vercel, contract on Arcscan, Morse publication, a blob on the aggregator, an object on Suiscan);
   3. how it works (`docs/diagram.svg`);
