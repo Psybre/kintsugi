@@ -127,7 +127,7 @@ async function finishArc(
   // 8. Arc payout
   let tx: { txHash: Hex; amount: bigint };
   try {
-    tx = await deps.release({ fragmentId: f.id, rescuer, blobIdHex: originalHex, morseRevision: revisionIndex, suiObjectIdHex: suiObjectIdToBytes32(newObjectId) });
+    tx = await deps.release({ fragmentId: f.id, rescuer, blobIdHex: blobIdToBytes32(blobId), morseRevision: revisionIndex, suiObjectIdHex: suiObjectIdToBytes32(newObjectId) });
   } catch (e: any) {
     throw fail("ARC_FAILED", `Arc release failed (Morse revision ${revisionIndex} is already published; retry to pay): ${e.message}`, done, 502);
   }
@@ -138,7 +138,7 @@ async function finishArc(
     ok: true,
     fragmentId: f.id,
     blobId,
-    blobIdHex: originalHex,
+    blobIdHex: blobIdToBytes32(blobId),
     originalBlobId: f.originalBlobId,
     sameBlobId: true,
     morse: { entryId: f.entryId, revisionIndex, author },

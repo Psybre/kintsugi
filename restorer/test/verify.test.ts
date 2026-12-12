@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { restore, pendingArc, RestoreFailure, type Deps } from "../src/verify";
-import { bytesToBlobId } from "@kintsugi/shared";
+import { blobIdToBytes32, bytesToBlobId } from "@kintsugi/shared";
 
 const blobId = bytesToBlobId(Uint8Array.from({ length: 32 }, (_, i) => i + 1));
 const frag: any = { id: 7, slug: "shard-07", entryId: 6, originalBlobId: blobId, originalObjectId: "0x01", sha256: "ab".repeat(32), epochsAtSeed: 5, mortal: false };
@@ -57,6 +57,14 @@ describe("arc retry", () => {
 
 describe("restore pipeline", () => {
   beforeEach(() => pendingArc.clear());
+  it("passes the bytes32 of the blob id computed from the uploaded file to release()", async () => {
+    const release = vi.fn(async () => ({ txHash: ("0x" + "cd".repeat(32)) as any, amount: 1n }));
+    const d = { ...brokenThenCertified(), release: release as any };
+    const r = await restore(d, { fragment: frag, file: "x.png", rescuer });
+    const computedHex = blobIdToBytes32(blobId);
+    expect((release.mock.calls[0] as any)[0].blobIdHex).toBe(computedHex);
+    expect(r.blobIdHex).toBe(computedHex);
+  });
   it("happy path", async () => {
     const r = await restore(brokenThenCertified(), { fragment: frag, file: "x.png", rescuer });
     expect(r.steps).toEqual(["computeBlobId", "blobIdMatch", "morseRevision", "certified", "readback", "arcRelease"]);
