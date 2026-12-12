@@ -1,0 +1,30 @@
+{
+  "work": "Kintsugi #1",
+  "network": "mainnet",
+  "canvas": { "width": 1200, "height": 1200 },
+  "publicationId": "0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e",
+  "collections": { "shards": "shards", "meta": "" },
+  "manifestEntryId": "none",
+  "fragments": [
+    {
+      "id": 7,
+      "slug": "shard-07",
+      "entryId": 0,
+      "originalBlobId": "aDIt_lAeQMZlFyPEVkwAaM-qk74ycmsMILiGZG5zwyg",
+      "originalBlobIdHex": "0x68322dfe501e40c6651723c4564c0068cfaa93be32726b0c20b886646e73c328",
+      "originalObjectId": "0x7402604759468c64bd86ed834bac60b0974e2739376a10723ea856abf2696f12",
+      "sha256": "e22304536c628d993f503cb947f1e99b701f9bff0a0a68da10cd89b0df7eff99",
+      "epochsAtSeed": 2,
+      "mortal": false,
+      "endEpoch": 47,
+      "polygon": [
+        [1010, 613.58],
+        [735.8, 711.36],
+        [703.8, 505.88],
+        [1010, 593.25]
+      ],
+      "bbox": { "x": 700, "y": 502, "w": 313, "h": 213 },
+      "file": "art/out/shards/shard-07.png"
+    }
+  ]
+}

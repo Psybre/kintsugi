@@ -1,10 +1,10 @@
 /**
- * Register the 12 seeded fragments on the already-deployed testnet contract.
- * Does not deploy. Refuses mainnet.
+ * Register fragments on the already-deployed Arc testnet contract.
+ * Does not deploy. The chain is always Arc testnet. FRAGMENTS_NETWORK picks the
+ * manifest (testnet, or mainnet for the one shard stored on Walrus mainnet).
  *
  *   node --experimental-strip-types scripts/register.ts
- *
- * Uses contracts/script/Register.s.sol and config/fragments.testnet.json.
+ *   FRAGMENTS_NETWORK=mainnet FRAGMENT_IDS=7 node --experimental-strip-types scripts/register.ts
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -25,14 +25,20 @@ function loadEnv(): Record<string, string> {
 
 function main(): void {
   const file = loadEnv();
-  if ((file.KINTSUGI_NETWORK ?? "testnet") === "mainnet") {
-    console.error("refusing mainnet registration");
+  const fragmentsNet = process.env.FRAGMENTS_NETWORK ?? "testnet";
+  if (fragmentsNet !== "testnet" && fragmentsNet !== "mainnet") {
+    console.error("FRAGMENTS_NETWORK must be testnet or mainnet");
     process.exitCode = 1;
     return;
   }
-  const manifest = resolve(root, "config", "fragments.testnet.json");
+  if ((file.ARC_NETWORK ?? "testnet") === "mainnet" || /mainnet\.arc\.io/i.test(file.ARC_TESTNET_RPC ?? "")) {
+    console.error("refusing Arc mainnet registration");
+    process.exitCode = 1;
+    return;
+  }
+  const manifest = resolve(root, "config", `fragments.${fragmentsNet}.json`);
   if (!existsSync(manifest)) {
-    console.error("config/fragments.testnet.json is missing; seed first");
+    console.error(`${manifest} is missing; seed first`);
     process.exitCode = 1;
     return;
   }
@@ -44,8 +50,11 @@ function main(): void {
   const childEnv = {
     ...process.env,
     ...file,
+    FRAGMENTS_NETWORK: fragmentsNet,
     KINTSUGI_NETWORK: "testnet",
+    ARC_NETWORK: "testnet",
   };
+  if (process.env.FRAGMENT_IDS) childEnv.FRAGMENT_IDS = process.env.FRAGMENT_IDS;
   const out = execFileSync(
     "forge",
     [
