@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { SeamVerification } from "@/components/seam-verification";
 import { readLiveFragmentStates } from "@/lib/live-state";
-import { blobUrl, manifest, usingMockManifest } from "@/lib/manifest-data";
+import { manifest, usingMockManifest } from "@/lib/manifest-data";
 import polygonData from "@/public/art/polygons.json";
 
 interface FragmentPolygon {
@@ -58,7 +58,7 @@ function points(polygon: [number, number][]): string {
   return polygon.map(([x, y]) => `${x},${y}`).join(" ");
 }
 
-const artworkFrame = `0 0 ${polygonData.canvas.width} ${polygonData.canvas.height}`;
+const artworkFrame = "150 250 910 810";
 
 function seamWidth(pool: string): number {
   return 3 + Math.log2(Number(pool) + 1) * 4;
@@ -157,22 +157,20 @@ export function Vessel() {
                   }
                 }}
               >
-                {fragment.published && fragment.status !== "BROKEN" ? (
+                {fragment.published && fragment.status === "BROKEN" ? (
+                  <polygon className="gallery-void" points={points(fragment.polygon)} />
+                ) : (
                   <image
                     className="gallery-ceramic"
                     clipPath={`url(#shard-clip-${fragment.id})`}
                     height={fragment.bbox.h}
-                    href={usingMockManifest
-                      ? `/art/shards/${fragment.slug}.png`
-                      : blobUrl(fragment.originalBlobId)}
+                    href={`/art/shards/${fragment.slug}.png`}
                     id={`shard-art-${fragment.id}`}
                     preserveAspectRatio="none"
                     width={fragment.bbox.w}
                     x={fragment.bbox.x}
                     y={fragment.bbox.y}
                   />
-                ) : (
-                  <polygon className={fragment.published ? "gallery-void" : "gallery-absent"} points={points(fragment.polygon)} />
                 )}
                 <polygon
                   className="gallery-hit"

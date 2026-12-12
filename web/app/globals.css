@@ -136,7 +136,7 @@ a { text-underline-offset: 4px; }
 .gallery-piece { cursor: pointer; outline: none; }
 .gallery-piece:focus-visible .gallery-hit { stroke: var(--bone); }
 .gallery-hit { fill: transparent; stroke: transparent; stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.gallery-ceramic { filter: grayscale(1) sepia(0.31) brightness(1.21); }
+.gallery-ceramic { filter: none; }
 .gallery-void { fill: #110b09; stroke: #362a22; }
 .gallery-absent {
   fill: #0c0908;
