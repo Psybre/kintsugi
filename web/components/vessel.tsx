@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { VerificationPanel } from "@/components/verification-panel";
+import { mockVerificationReport } from "@/lib/mock-verification";
 import polygonData from "@/public/art/polygons.json";
 
 type FragmentStatus = "ALIVE" | "BROKEN" | "RESTORED";
@@ -16,6 +18,7 @@ interface FragmentPolygon {
 
 interface FragmentView extends FragmentPolygon {
   status: FragmentStatus;
+  breakReason?: "EXPIRED" | "RELEASED";
   endEpoch: number;
   pool: string;
   patrons: number;
@@ -23,7 +26,8 @@ interface FragmentView extends FragmentPolygon {
 
 const fragments = (polygonData.fragments as unknown as FragmentPolygon[]).map<FragmentView>((fragment) => ({
   ...fragment,
-  status: fragment.id === 3 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
+  status: fragment.id === 3 || fragment.id === 5 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
+  breakReason: fragment.id === 3 ? "EXPIRED" : fragment.id === 5 ? "RELEASED" : undefined,
   endEpoch: fragment.id <= 6 ? 212 : 216,
   pool: fragment.id === 7 ? "3.00" : "0.00",
   patrons: fragment.id === 7 ? 2 : 0,
@@ -51,6 +55,7 @@ function crackPath(fragment: FragmentPolygon): string {
 export function Vessel() {
   const [selectedId, setSelectedId] = useState(7);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const [verificationOpen, setVerificationOpen] = useState(false);
   const selected = useMemo(() => fragments.find(({ id }) => id === selectedId) ?? fragments[0]!, [selectedId]);
   const hovered = hoveredId ? fragments.find(({ id }) => id === hoveredId) : undefined;
 
@@ -72,18 +77,24 @@ export function Vessel() {
           </defs>
           {fragments.map((fragment) => (
             <g
-              aria-label={`Shard ${fragment.id}, ${fragment.status.toLowerCase()}, dies at epoch ${fragment.endEpoch}`}
+              aria-label={`Shard ${fragment.id}, ${(fragment.breakReason ?? fragment.status).toLowerCase()}, dies at epoch ${fragment.endEpoch}`}
               className="group cursor-pointer focus:outline-none"
               key={fragment.id}
               onBlur={() => setHoveredId(null)}
-              onClick={() => setSelectedId(fragment.id)}
+              onClick={() => {
+                setSelectedId(fragment.id);
+                if (fragment.status === "RESTORED") setVerificationOpen(true);
+              }}
               onFocus={() => setHoveredId(fragment.id)}
               onMouseEnter={() => setHoveredId(fragment.id)}
               onMouseLeave={() => setHoveredId(null)}
               role="button"
               tabIndex={0}
               onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") setSelectedId(fragment.id);
+                if (event.key === "Enter" || event.key === " ") {
+                  setSelectedId(fragment.id);
+                  if (fragment.status === "RESTORED") setVerificationOpen(true);
+                }
               }}
             >
               {fragment.status !== "BROKEN" ? (
@@ -135,7 +146,7 @@ export function Vessel() {
         ) : null}
         <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-4 border border-parchment/10 bg-lacquer/85 px-4 py-2 text-[0.62rem] uppercase tracking-[0.16em] text-parchment/60 backdrop-blur">
           <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-300/70" /> Alive</span>
-          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-black ring-1 ring-parchment/35" /> Broken</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-black ring-1 ring-parchment/35" /> Expired / Released</span>
           <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-gold shadow-gold" /> Restored</span>
         </div>
       </div>
@@ -153,7 +164,7 @@ export function Vessel() {
                 ? "border-red-300/20 bg-red-300/5 text-red-200"
                 : "border-emerald-300/20 bg-emerald-300/5 text-emerald-200"
           }`}>
-            {selected.status}
+            {selected.status === "BROKEN" ? selected.breakReason : selected.status}
           </span>
         </div>
         <dl className="mt-8 divide-y divide-parchment/10 text-sm">
@@ -167,7 +178,28 @@ export function Vessel() {
         >
           Open shard
         </Link>
+        {selected.status === "RESTORED" ? (
+          <button
+            className="mt-3 flex w-full items-center justify-center bg-gold px-4 py-3 text-xs font-semibold uppercase tracking-[0.22em] text-lacquer transition hover:bg-[#e3c75f]"
+            onClick={() => setVerificationOpen(true)}
+            type="button"
+          >
+            Verify gold seam
+          </button>
+        ) : null}
       </aside>
+      {verificationOpen ? (
+        <div aria-modal="true" className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4 backdrop-blur-sm md:p-10" role="dialog">
+          <div className="mx-auto max-w-6xl border border-gold/20 bg-lacquer p-5 shadow-2xl md:p-8">
+            <div className="mb-5 flex justify-end">
+              <button className="text-xs uppercase tracking-[0.18em] text-parchment/55 hover:text-gold" onClick={() => setVerificationOpen(false)} type="button">
+                Close ×
+              </button>
+            </div>
+            <VerificationPanel report={mockVerificationReport(selected.id)} />
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
