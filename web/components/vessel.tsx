@@ -23,7 +23,7 @@ interface FragmentView extends FragmentPolygon {
 
 const fragments = (polygonData.fragments as unknown as FragmentPolygon[]).map<FragmentView>((fragment) => ({
   ...fragment,
-  status: "ALIVE",
+  status: fragment.id === 3 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
   endEpoch: fragment.id <= 6 ? 212 : 216,
   pool: fragment.id === 7 ? "3.00" : "0.00",
   patrons: fragment.id === 7 ? 2 : 0,
@@ -31,6 +31,21 @@ const fragments = (polygonData.fragments as unknown as FragmentPolygon[]).map<Fr
 
 function points(polygon: [number, number][]): string {
   return polygon.map(([x, y]) => `${x},${y}`).join(" ");
+}
+
+function seamWidth(pool: string): number {
+  return 3 + Math.log2(Number(pool) + 1) * 4;
+}
+
+function crackPath(fragment: FragmentPolygon): string {
+  const center = fragment.polygon.reduce<[number, number]>(
+    ([x, y], point) => [x + point[0] / fragment.polygon.length, y + point[1] / fragment.polygon.length],
+    [0, 0],
+  );
+  const top = [...fragment.polygon].sort((a, b) => a[1] - b[1])[0] ?? center;
+  const bottom = [...fragment.polygon].sort((a, b) => b[1] - a[1])[0] ?? center;
+  const bias = fragment.id % 2 === 0 ? 1 : -1;
+  return `M ${top[0]} ${top[1]} L ${center[0] + 18 * bias} ${center[1] - 28} L ${center[0] - 13 * bias} ${center[1] + 22} L ${bottom[0]} ${bottom[1]}`;
 }
 
 export function Vessel() {
@@ -71,21 +86,43 @@ export function Vessel() {
                 if (event.key === "Enter" || event.key === " ") setSelectedId(fragment.id);
               }}
             >
-              <image
-                clipPath={`url(#shard-clip-${fragment.id})`}
-                height={fragment.bbox.h}
-                href={`/art/shards/${fragment.slug}.png`}
-                preserveAspectRatio="none"
-                width={fragment.bbox.w}
-                x={fragment.bbox.x}
-                y={fragment.bbox.y}
-              />
+              {fragment.status !== "BROKEN" ? (
+                <image
+                  clipPath={`url(#shard-clip-${fragment.id})`}
+                  height={fragment.bbox.h}
+                  href={`/art/shards/${fragment.slug}.png`}
+                  preserveAspectRatio="none"
+                  width={fragment.bbox.w}
+                  x={fragment.bbox.x}
+                  y={fragment.bbox.y}
+                />
+              ) : (
+                <polygon className="fill-black/90 stroke-red-950/80 stroke-[5]" points={points(fragment.polygon)} />
+              )}
               <polygon
-                className={`fill-transparent stroke-transparent stroke-[5] transition duration-300 group-hover:fill-gold/5 group-hover:stroke-gold/70 ${
-                  selectedId === fragment.id ? "stroke-gold/55" : ""
+                className={`fill-transparent transition duration-300 group-hover:fill-gold/5 ${
+                  fragment.status === "RESTORED"
+                    ? "kintsugi-seam stroke-gold"
+                    : selectedId === fragment.id
+                      ? "stroke-gold/55 stroke-[5]"
+                      : "stroke-transparent stroke-[5] group-hover:stroke-gold/70"
                 }`}
                 points={points(fragment.polygon)}
+                style={fragment.status === "RESTORED" ? { strokeWidth: seamWidth(fragment.pool) } : undefined}
               />
+              {fragment.status === "BROKEN" ? (
+                <path className="kintsugi-crack fill-none stroke-parchment/50 stroke-[4]" d={crackPath(fragment)} />
+              ) : null}
+              {fragment.status === "RESTORED" ? (
+                <text
+                  className="pointer-events-none fill-gold text-[20px] font-medium tracking-wide"
+                  textAnchor="middle"
+                  x={fragment.bbox.x + fragment.bbox.w / 2}
+                  y={fragment.bbox.y + fragment.bbox.h / 2}
+                >
+                  0xabc…123 · {fragment.pool} USDC · {fragment.patrons} patrons
+                </text>
+              ) : null}
             </g>
           ))}
         </svg>
@@ -96,6 +133,11 @@ export function Vessel() {
             <span className="text-parchment/65">dies at epoch {hovered.endEpoch}</span>
           </div>
         ) : null}
+        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-4 border border-parchment/10 bg-lacquer/85 px-4 py-2 text-[0.62rem] uppercase tracking-[0.16em] text-parchment/60 backdrop-blur">
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-300/70" /> Alive</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-black ring-1 ring-parchment/35" /> Broken</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-gold shadow-gold" /> Restored</span>
+        </div>
       </div>
 
       <aside className="lacquer-panel rounded-sm p-7 lg:sticky lg:top-6">
@@ -104,7 +146,13 @@ export function Vessel() {
             <p className="text-[0.65rem] uppercase tracking-[0.24em] text-gold/75">Selected piece</p>
             <h2 className="mt-2 font-serif text-4xl text-parchment">Shard {String(selected.id).padStart(2, "0")}</h2>
           </div>
-          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/5 px-3 py-1 text-[0.65rem] tracking-widest text-emerald-200">
+          <span className={`rounded-full border px-3 py-1 text-[0.65rem] tracking-widest ${
+            selected.status === "RESTORED"
+              ? "border-gold/30 bg-gold/5 text-gold"
+              : selected.status === "BROKEN"
+                ? "border-red-300/20 bg-red-300/5 text-red-200"
+                : "border-emerald-300/20 bg-emerald-300/5 text-emerald-200"
+          }`}>
             {selected.status}
           </span>
         </div>

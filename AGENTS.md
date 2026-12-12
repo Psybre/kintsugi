@@ -319,7 +319,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
 - [x] **X3 · Codex · 45 min · ⛔X1, X2** — `<Vessel/>` component: renders the 12 shards in their polygons (SVG + `<image>` with clipPath) from `polygons.json`, with mock state data. Hover, "dies at epoch N" tooltip, click → side panel.
   - Commit `feat(web): vessel renderer from shard polygons`.
 
-- [ ] **X4 · Codex · 60 min · ⛔X3** — Visual states:
+- [x] **X4 · Codex · 60 min · ⛔X3** — Visual states:
   - BROKEN: a hole with jagged edges and an animated crack.
   - RESTORED: a gold seam along the polygon edge, thickness ∝ USDC (log), subtle glow, label `0xabc…123 · 3.00 USDC · 2 patrons`.
   - Legend.
