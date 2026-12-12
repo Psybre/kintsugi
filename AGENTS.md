@@ -251,7 +251,7 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
   - Deterministic: running it twice gives the same bytes. **This is key for the blob ID.** Save PNGs without date metadata.
   - **Acceptance:** `pnpm --filter art generate` twice → identical `sha256sum`. Commit `feat(art): deterministic vessel and voronoi shards`.
 
-- [ ] **X2 · Codex · 45 min · ⛔C0** — `web/`: Next.js 14+ (App Router, TS, Tailwind), wagmi + viem + RainbowKit (or ConnectKit) with the Arc chain from `@kintsugi/shared` (use a local stub until it exists, then swap it).
+- [x] **X2 · Codex · 45 min · ⛔C0** — `web/`: Next.js 14+ (App Router, TS, Tailwind), wagmi + viem + RainbowKit (or ConnectKit) with the Arc chain from `@kintsugi/shared` (use a local stub until it exists, then swap it).
   - Dark lacquer layout, gold `#D4AF37`, serif headings.
   - Pages: `/` (artwork), `/fragment/[id]`, `/verify/[id]`, `/history`.
   - Commit `feat(web): scaffold with wallet and arc chain`.
