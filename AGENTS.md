@@ -1,0 +1,508 @@
+# AGENTS.md — How Kintsugi gets built (Claude · Codex · Cursor)
+
+This file is the **single source of instructions for the AIs** working in this repo. What the project is and its scope are in [`PLAN.md`](./PLAN.md). Read both before touching code.
+
+- **Claude Code:** reads `CLAUDE.md`. That file contains only the line `@AGENTS.md`, so it loads this one.
+- **Codex:** reads `AGENTS.md` automatically.
+- **Cursor:** reads `AGENTS.md`. If your version doesn't, Cursor creates `.cursor/rules/project.mdc` pointing to this file.
+
+Single-person project: **Esteban**, GitHub **`Psybre`**. Repo: `github.com/Psybre/kintsugi`.
+Internal deadline: **Saturday 12/12, 21:00 Costa Rica** · Official: **Sunday 12/13, 08:00 Costa Rica**.
+
+---
+
+## 1. Golden rules (mandatory for every AI)
+
+### 1.1 Commit authorship: Esteban only
+1. Every commit and push is made **in Esteban's name (`Psybre`)**, with his GitHub email.
+2. **Forbidden:** any AI credit in commits, PRs, tags or code:
+   - No `Co-authored-by:` with Claude, Anthropic, Codex, OpenAI, Cursor, Copilot, GPT or any other AI.
+   - No "Generated with…", "🤖", `noreply@anthropic.com` or `cursoragent@cursor.com`.
+   - No author or committer other than Esteban.
+3. Before the first commit, Cursor sets up the identity and hooks in section 2. The hooks **automatically strip** AI attribution lines and **block the push** if any commit has another author.
+4. In the tools:
+   - **Claude Code:** `.claude/settings.json` with `"includeCoAuthoredBy": false`.
+   - **Cursor:** turn off the agent's commit attribution/co-author option in Settings, if it exists.
+   - **Codex:** don't add trailers.
+   - The hook is the final guarantee even if some option doesn't exist.
+
+### 1.2 Small, frequent commits
+- One commit per logical unit, ideally every **20–40 min** of work or less. Never bundle hours of work into a single commit.
+- **Conventional Commits** format: `feat(contracts): add release with blobId check`, `fix(web): crack svg offset`, `chore(scripts): seed testnet shards`.
+- Push flow: `git pull --rebase origin main` → tests for your folder → `git push origin main`.
+- Work directly on `main`. Each AI touches **only its own folders** (section 3) to avoid conflicts.
+- **Never** `git push --force` to `main`. Never rewrite pushed history.
+
+### 1.3 Autonomy
+- AIs **commit and push without asking** and **move on to the next task** without asking.
+- **Only ask Esteban** when:
+  1. Something would change the concept, narrative or scope in PLAN.md.
+  2. Real money has to be spent (mainnet, buying SUI/WAL/USDC).
+  3. An action only he can do is needed (logins, faucet captchas, recording the video).
+  4. There's a choice between two product paths with different consequences.
+  5. A go/no-go test failed and the fallback isn't clear.
+- If you're blocked for more than **20 min** on something technical: write it in section 9 ("Blockers"), pick the PLAN.md fallback and keep going.
+
+### 1.4 Secrets
+- Private keys live only in `.env` (gitignored). `.env.example` is committed with names and no values.
+- Never print keys in logs, commits, the README or screenshots.
+- Vercel only gets `NEXT_PUBLIC_*` (public) variables. Restorer keys never go to Vercel.
+
+### 1.5 Language and style
+- Code, commits, README and UI in **English**.
+- Strict TypeScript. Packages with **pnpm workspaces**. Node ≥ 20.
+- No third-party assets (images, fonts with unclear licenses): everything is generated or uses a free license.
+
+### 1.6 Don't break the artwork
+- **Never** upload to Walrus a copy of a mortal shard (`shard-01`…`shard-06`, see `config/fragments.testnet.json`). If another copy with the same blob ID exists, the shard won't die. Use `canary-*.png` for tests.
+- Don't delete Morse entries in the main publication. Don't run `morse entry delete` on shards.
+
+---
+
+## 2. Identity and hook setup (Cursor does this in task C0)
+
+```bash
+# 1) Identity (in the repo)
+gh auth status || echo "Esteban must run: gh auth login"
+GH_LOGIN=$(gh api user --jq .login)          # expected: Psybre (case doesn't matter on GitHub)
+GH_ID=$(gh api user --jq .id)
+git config user.name "$GH_LOGIN"
+git config user.email "${GH_ID}+${GH_LOGIN}@users.noreply.github.com"   # or Esteban's public email if he prefers
+git config core.hooksPath .githooks
+```
+
+`.githooks/commit-msg` (strips AI attribution):
+```sh
+#!/bin/sh
+MSG_FILE="$1"
+TMP="$(mktemp)"
+grep -viE '^co-authored-by:.*(claude|anthropic|codex|openai|cursor|copilot|gpt|chatgpt|gemini)|generated (with|by).*(claude|codex|cursor|ai|gpt)|noreply@anthropic\.com|cursoragent@cursor\.com|🤖' "$MSG_FILE" > "$TMP" || true
+cat "$TMP" > "$MSG_FILE"
+rm -f "$TMP"
+```
+
+`.githooks/pre-push` (blocks commits by another author):
+```sh
+#!/bin/sh
+EXPECTED_NAME="$(git config user.name)"
+EXPECTED_EMAIL="$(git config user.email)"
+RANGE="origin/main..HEAD"
+git rev-parse --verify -q origin/main >/dev/null || RANGE="HEAD"
+BAD=$(git log $RANGE --format='%an|%ae|%cn|%ce' | grep -v "^${EXPECTED_NAME}|${EXPECTED_EMAIL}|${EXPECTED_NAME}|${EXPECTED_EMAIL}$" || true)
+if [ -n "$BAD" ]; then
+  echo "❌ Push blocked: commits with author/committer other than ${EXPECTED_NAME} <${EXPECTED_EMAIL}>:" >&2
+  echo "$BAD" >&2
+  exit 1
+fi
+if git log $RANGE --format='%B' | grep -qiE 'co-authored-by:.*(claude|anthropic|codex|openai|cursor|copilot|gpt)'; then
+  echo "❌ Push blocked: message contains an AI co-author." >&2
+  exit 1
+fi
+```
+```bash
+chmod +x .githooks/commit-msg .githooks/pre-push
+```
+
+`.claude/settings.json`:
+```json
+{ "includeCoAuthoredBy": false }
+```
+
+`CLAUDE.md`:
+```
+@AGENTS.md
+```
+
+---
+
+## 3. Roles and folder ownership
+
+| Who | Role | Owns | Kind of work |
+|---|---|---|---|
+| **Claude** (Claude Code) | The most demanding and critical work | `contracts/`, `restorer/`, `shared/` | Contract and tests, Walrus/Morse/Arc integration, verification, blob ID conversion, final security review |
+| **Codex** | Volume and fill-in work | `web/`, `art/`, `README.md`, `docs/` (except PLAN and AGENTS) | Art generator, the whole UI, components, styles, copy, README, diagram |
+| **Cursor** | Ops, environment, keys, deploys and tests | `scripts/`, `config/`, `.githooks/`, `.github/`, `.env.example`, `vercel.json`, root `package.json`, `pnpm-workspace.yaml` | Install CLIs, generate wallets, CLI faucets, `.env`, go/no-go tests, testnet seed, contract deploys, Vercel, CI, end-to-end tests |
+| **Esteban** | Decisions and manual steps | — | Create the repo, logins (`gh`, `vercel`), faucet captchas, approve mainnet spending, record and edit the video, submit the form |
+
+**Shared files:**
+- `PLAN.md` and `AGENTS.md`: only edit them to tick checkboxes in your lane or write under "Blockers". Scope changes → ask Esteban.
+- `shared/`: written by Claude. Codex and Cursor import it; if they need something new, they ask in section 9 or add it in a new file without editing existing ones.
+- `config/*.json`: generated by Cursor with scripts. Nobody edits them by hand.
+
+---
+
+## 4. Repo structure
+
+```
+kintsugi/
+├─ PLAN.md · AGENTS.md · CLAUDE.md · README.md · .env.example · .gitignore
+├─ package.json · pnpm-workspace.yaml
+├─ .githooks/ (commit-msg, pre-push) · .claude/settings.json · .github/workflows/ci.yml
+├─ contracts/                 # Claude · Foundry
+│  ├─ src/KintsugiRescue.sol
+│  ├─ test/KintsugiRescue.t.sol
+│  └─ script/Deploy.s.sol · Register.s.sol
+├─ shared/                    # Claude · TS package "@kintsugi/shared"
+│  └─ src/{blobId.ts, abi.ts, config.ts, manifest.ts, networks.ts, types.ts}
+├─ restorer/                  # Claude · Node/TS
+│  └─ src/{server.ts, cli.ts, walrus.ts, morse.ts, arc.ts, verify.ts, state.ts, sig.ts}
+├─ web/                       # Codex · Next.js App Router + Tailwind + wagmi/viem
+│  └─ app/, components/, lib/
+├─ art/                       # Codex · generator
+│  ├─ src/generate.ts
+│  └─ out/{vessel.png, shards/shard-XX.png, polygons.json, foreign-shard.png}
+├─ scripts/                   # Cursor
+│  └─ {setup.sh, gen-wallets.ts, fund.ts, gonogo.sh, seed.ts, break.ts, healthcheck.ts, e2e.ts}
+├─ config/                    # Cursor (generated, no secrets)
+│  └─ {deployments.testnet.json, fragments.testnet.json}
+├─ demo/ (gitignored)         # rescuer-copies/, canary-*.png
+└─ docs/ (ARCHITECTURE.md, VIDEO.md, diagram.svg)
+```
+
+**Interfaces that must not break (contracts between AIs):**
+- ABI: `shared/src/abi.ts` exports `kintsugiRescueAbi` (Claude generates it from `contracts/out` with `pnpm --filter shared build:abi`).
+- Config: `shared/src/config.ts` reads `config/deployments.<net>.json` and `config/fragments.<net>.json`, using the schema in PLAN.md §6.2.
+- Restorer HTTP: routes and responses from PLAN.md §8. The `RestoreResult` type lives in `shared/src/types.ts`.
+
+---
+
+## 5. Timeline by lane (what runs in parallel)
+
+Rows in the same time slot **run at the same time**. ⛔ marks a dependency: don't start until it's ready.
+
+| CR time | Claude | Codex | Cursor | Esteban |
+|---|---|---|---|---|
+| **Fri 18:45–19:00** | — | — | — | **E0**: create the repo, push PLAN/AGENTS, `gh auth login`, `vercel login` |
+| **Fri 19:00–19:20** | **A1** contract (starts now, no dependencies) | **X1** art generator | **C0** monorepo + identity + hooks · **C1** install CLIs | Answer Cursor's requests |
+| **Fri 19:20–20:45** | A1 → **A2** contract tests → **A3** `shared/` | X1 → **X2** web skeleton | **C2** wallets + `.env` → **C3** faucets → **C4** go/no-go tests | **E1**: Circle faucet for Arc (captcha), if Cursor asks |
+| **Fri 20:45** | ⏸ **Go/no-go** (5 min): Cursor reports in §9; if it passes, everything continues | | | Read the report |
+| **Fri 20:45–21:30** | **A4** restorer: walrus.ts + morse.ts | **X3** vessel grid with mock data | **C5** testnet seed ⛔X1 · **C6** deploy + registration ⛔A2, C5 | — |
+| **Fri 21:30–00:30** | **A5** `restore` flow via CLI ⛔C5, C6 · **A6** `release` on Arc | **X4** states + cracks + SVG seams · **X5** real config/aggregator reads | **C7** Vercel + env · **C8** CI · **C9** CLI e2e ⛔A5 | Sleep 😴 |
+| **Sat 08:00–08:30** | Review last night's work | Review | **C10** which mortal shards died? → report in §9 | Read the report |
+| **Sat 08:30–12:00** | **A7** HTTP server (`/state`, `/restore`, `/break`) · **A8** rescuer signature | **X6** wallet pledge ⛔A3 · **X7** "Return shard" upload ⛔A7 · **X8** verification panel | **C11** `break.ts` + take reset · **C12** Vercel deploy · **C13** web e2e | — |
+| **Sat 12:00–14:00** | **A9** security review + fixes | **X9** visual polish + History · **X10** README + diagram | **C14** full rehearsal against the video checklist | **E2**: try the demo as a user |
+| **Sat 14:00–17:00** | Fixes coming out of the video | UI fixes | **C15** recording support (dated terminal, reset) | **E3**: record and edit the video |
+| **Sat 17:00–19:00** | **A10** mainnet ⛔Esteban's OK | "Mainnet proof" text in the README | **C16** mainnet deploy ⛔OK · **C17** extend epochs of long-lived shards and manifest | **E4**: approve mainnet spending (yes/no) |
+| **Sat 19:00–21:00** | Code freeze | Freeze | **C18** final submission check | **E5**: **submit the form** |
+
+---
+
+## 6. Task board (detail)
+
+Tick `[x]` when you finish and commit. Each task lists owner, dependencies, output and acceptance criteria.
+
+### Phase 0 — Kickoff (Fri 18:45–19:20)
+
+- [ ] **E0 · Esteban · 15 min**
+  1. Create the empty **public** repo `kintsugi` on GitHub (account `Psybre`).
+  2. Clone it, add `PLAN.md` and `AGENTS.md`, commit `docs: add plan and agents guide` and push.
+  3. In the terminal: `gh auth login` and `vercel login` (Cursor can't do these logins for you).
+  4. Open 3 windows (Claude Code, Codex and Cursor) in the repo folder and paste each one its **kickoff prompt** (section 8).
+
+- [ ] **C0 · Cursor · 15 min · no dependencies**
+  - Monorepo with pnpm workspaces: `contracts`, `shared`, `restorer`, `web`, `art`, `scripts`.
+  - `.gitignore` (node_modules, .env, out/, cache/, broadcast/, demo/, .vercel).
+  - `.env.example` (PLAN.md §10), `CLAUDE.md`, `.claude/settings.json`, `.githooks/*` (section 2).
+  - Git identity (section 2) and a test: an empty commit with a fake trailer `Co-authored-by: Claude <noreply@anthropic.com>` → verify the hook stripped it.
+  - Commit `chore: monorepo scaffold, git identity and hooks` and push.
+  - **Acceptance:** `git log -1 --format='%an <%ae>%n%B'` shows only Psybre and no trailer.
+
+- [ ] **C1 · Cursor · 20 min · parallel with C0**
+  Install and verify (`--version`), following each tool's official docs:
+  - Foundry (`curl -L https://foundry.paradigm.xyz | bash && foundryup`).
+  - Sui CLI (`suiup` or `brew install sui`; see docs.sui.io).
+  - Walrus CLI (follow docs.wal.app → setup; configure `client_config.yaml` for testnet).
+  - Morse CLI: `npm i -g @arcadiasystems/morse-cli` (≥0.13) and `morse config add testnet --network testnet`.
+  - pnpm, Node ≥ 20, `jq`.
+  - **Output:** a reproducible `scripts/setup.sh`. **Acceptance:** T-INST passes.
+
+### Phase 1 — Foundations and go/no-go (Fri 19:00–20:45)
+
+- [ ] **A1 · Claude · 45 min · no dependencies** — `contracts/src/KintsugiRescue.sol` per PLAN.md §6.3.
+  - OpenZeppelin (`Ownable`, `SafeERC20`, `ReentrancyGuard`), Solidity 0.8.24+.
+  - USDC through the ERC-20 interface (6 decimals). No `msg.value`.
+  - Custom errors: `NotVerifier`, `UnknownFragment`, `AlreadyRegistered`, `BlobMismatch`, `EmptyPool`, `ZeroAmount`.
+  - `Deploy.s.sol` (reads `USDC_ADDRESS` and `VERIFIER` from env) and `Register.s.sol` (reads `config/fragments.testnet.json` → `registerFragment` × 12).
+  - Commits: `feat(contracts): KintsugiRescue core`, `feat(contracts): deploy and register scripts`.
+
+- [ ] **A2 · Claude · 30 min · ⛔A1** — Foundry tests with a 6-decimal MockUSDC:
+  - fund adds to the pool and counts patrons.
+  - release pays everything and resets the pool to 0.
+  - release with another blobId → `BlobMismatch`.
+  - release by someone other than the verifier → reverts.
+  - empty pool → `EmptyPool`; double release → the second reverts on the empty pool.
+  - only the owner can sweep.
+  - events carry the correct fields.
+  - **Acceptance:** `forge test` green. Commit `test(contracts): full coverage of rescue flow`.
+
+- [ ] **A3 · Claude · 40 min · ⛔A1** — `shared/`:
+  - `blobId.ts`: `blobIdToBytes32(b64url)`, `bytes32ToBlobId(hex)`, `blobIdFromU256(decimal)`, tested against a real pair Cursor leaves in `config/blobid-sample.json` during C4. Until then, test with fixtures marked `todo`.
+  - `abi.ts`: ABI exported from `contracts/out` (`build:abi` script).
+  - `networks.ts`: Arc testnet chain for viem/wagmi (id 5042002; native currency USDC with 18 decimals; RPC from env) and Arc mainnet (5042).
+  - `config.ts` + `manifest.ts`: types and zod validation for the manifest (PLAN.md §6.2).
+  - `types.ts`: `FragmentState`, `RestoreResult`, `VerificationReport`.
+  - Commit `feat(shared): blob id codec, abi, networks, config schema`.
+
+- [ ] **X1 · Codex · 60 min · no dependencies** — `art/src/generate.ts` (Node + `@napi-rs/canvas` or `canvas` + `d3-delaunay`):
+  - An original vessel generated from a fixed seed (`SEED=kintsugi-1`): a bowl in perspective, glaze with gradients and noise texture, on a transparent background. 1200×1200.
+  - Split into **12 Voronoi shards** clipped to the silhouette. Each one: a transparent PNG the size of its bbox, plus its polygon in canvas coordinates.
+  - Output: `art/out/vessel.png`, `art/out/shards/shard-01.png` … `shard-12.png`, `art/out/polygons.json`.
+  - `art/out/foreign-shard.png`: a shard from another vessel (`SEED=impostor`), for the forged-piece demo.
+  - Deterministic: running it twice gives the same bytes. **This is key for the blob ID.** Save PNGs without date metadata.
+  - **Acceptance:** `pnpm --filter art generate` twice → identical `sha256sum`. Commit `feat(art): deterministic vessel and voronoi shards`.
+
+- [ ] **X2 · Codex · 45 min · ⛔C0** — `web/`: Next.js 14+ (App Router, TS, Tailwind), wagmi + viem + RainbowKit (or ConnectKit) with the Arc chain from `@kintsugi/shared` (use a local stub until it exists, then swap it).
+  - Dark lacquer layout, gold `#D4AF37`, serif headings.
+  - Pages: `/` (artwork), `/fragment/[id]`, `/verify/[id]`, `/history`.
+  - Commit `feat(web): scaffold with wallet and arc chain`.
+
+- [ ] **C2 · Cursor · 15 min · ⛔C1** — `scripts/gen-wallets.ts`:
+  - EVM with `cast wallet new` × 5 (deployer, verifier, patronA, patronB, rescuer).
+  - Sui: `sui client new-address ed25519` → export as `suiprivkey1…` for `MORSE_PRIVATE_KEY`.
+  - Write `.env` (never committed) and print **public addresses only** to `config/addresses.testnet.json` (committed).
+  - **Acceptance:** `.env` complete; `git status` doesn't show `.env`.
+
+- [ ] **C3 · Cursor · 20 min · ⛔C2** — `scripts/fund.ts`:
+  - Sui testnet: `sui client faucet` (if the CLI fails, ask Esteban to use the faucet website) → `walrus get-wal` to get WAL.
+  - Arc: **Esteban** requests testnet USDC at faucet.circle.com for the deployer (captcha). Cursor distributes ERC-20 USDC with `cast send` to the verifier (gas), patronA, patronB and rescuer (≈ 5 USDC each).
+  - **Acceptance:** balances printed and > 0 on every wallet.
+
+- [ ] **C4 · Cursor · 45 min · ⛔C1, C3** — `scripts/gonogo.sh` with the tests in PLAN.md §11. Results go in §9 "Go/no-go report":
+  - T-INST, T-ARC (`cast send` of 0.01 USDC between our own wallets).
+  - T-MORSE: test publication `kintsugi-test-<rand>`, entry with `demo/canary-morse.png`, `revision publish-direct` with `canary-morse-2.png`, `entry read <id> 0`, `entry get <id> --json`.
+  - T-OWN: `sui client object <Blob object of that entry>` → owner.
+  - T-BLOBID: `walrus blob-id demo/canary-x.png` (check `walrus --help`) vs `walrus store … --epochs 1` → same blob IDs.
+  - T-DEL: `walrus store demo/canary-del.png --epochs 2` → `walrus delete` → `curl -sI <aggregator>/v1/blobs/<id>` every 30 s for up to 10 min; record how long it took to return 404.
+  - T-SAME: re-upload `canary-del.png` → same blob ID? readable?
+  - T-REV-DEAD: using the T-MORSE entry, delete its current blob (if T-OWN allows) → `revision publish-direct` → does it work?
+  - T-ENDIAN: save a real pair `{blobId, u256, objectId}` read from Sui to `config/blobid-sample.json`.
+  - Confirm the **testnet aggregator host** and the Arc RPC in the official docs → `.env` and `.env.example`.
+  - **Acceptance:** report in §9 with ✅/❌ per test and the chosen fallback if something failed.
+
+### ⏸ Go/no-go — Fri ~20:45
+Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, everything continues. T-DEL and T-OWN decide whether on-demand breaks are possible. If T-MORSE or T-ARC fail with no fix within 30 min, write it in §9 and notify Esteban.
+
+### Phase 2 — Seed and core (Fri 20:45–00:30)
+
+- [ ] **C5 · Cursor · 30 min · ⛔X1, C4** — `scripts/seed.ts` (Cursor writes and runs it; uses the Morse CLI with `--json`):
+  1. Publication `kintsugi-psybre` (or with a suffix if taken) + collection `shards` in **blob mode** (check `morse collection create --help`) + collection `meta`.
+  2. `shard-01`…`shard-06` with `--epochs 1` (**mortal**); `shard-07`…`shard-12` with `--epochs 5` (**long-lived**). `--content-type image/png`.
+  3. Per shard: entryId, Blob object, blob ID (base64url + bytes32 hex via `@kintsugi/shared`), sha256 and end_epoch.
+  4. Manifest → `manifest` entry in `meta` (`--epochs 10`).
+  5. Write `config/fragments.testnet.json` and copy the PNGs to `demo/rescuer-copies/`.
+  6. Log the seed time and current epoch (`walrus info`) in §9.
+  - **Run this as early as possible:** the mortal shards' clock starts here.
+  - Commit `chore(scripts): seed testnet artwork` (includes `config/fragments.testnet.json`).
+
+- [ ] **C6 · Cursor · 20 min · ⛔A2, C5** — Deploy on Arc testnet:
+  - `forge script contracts/script/Deploy.s.sol --rpc-url $ARC_TESTNET_RPC --broadcast` (if the fee fails, `--with-gas-price` ≥ 20 gwei).
+  - `Register.s.sol` → 12 `registerFragment` calls.
+  - Write `config/deployments.testnet.json` `{ rescue, usdc, verifier, deployer, chainId, blockNumber }`.
+  - Verify on Arcscan. Commit `chore(config): deploy KintsugiRescue to arc testnet`.
+
+- [ ] **A4 · Claude · 60 min · ⛔A3** — `restorer/src/walrus.ts` and `morse.ts` (wrappers using `execa` and `--json`, with timeouts and typed errors):
+  - walrus: `computeBlobId(file)`, `blobStatus(blobId)`, `info()` (current epoch), `deleteBlob(objectId)`, `headAggregator(blobId)`, `readAggregator(blobId)`.
+  - morse: `entryGet(entryId)`, `entryRead(entryId, rev?)`, `publishDirect(entryId, file, epochs)`, `listEntries()`.
+  - **Read https://docs.morsecms.xyz/llms-full.txt before writing `morse.ts`.**
+  - Use `--via-aggregator` for reads of freshly uploaded content on testnet.
+  - Integration tests against testnet with canaries (never mortal shards).
+  - Commit `feat(restorer): walrus and morse adapters`.
+
+- [ ] **A5 · Claude · 60 min · ⛔A4, C5, C6** — `restorer/src/verify.ts` + `cli.ts restore`: the full PLAN.md §7.4 flow (steps 3–8).
+  - Clear errors: `FOREIGN_SHARD`, `NOT_BROKEN`, `MORSE_FAILED`, `NOT_CERTIFIED`, `READBACK_MISMATCH`, `ARC_FAILED`.
+  - Idempotency: if Morse already has the revision and Arc failed, retry only Arc.
+  - Commit `feat(restorer): end-to-end restore pipeline (cli)`.
+
+- [ ] **A6 · Claude · 30 min · ⛔A5** — `restorer/src/arc.ts`: `release()` with viem and the verifier key, waiting for the receipt. `getMended(fragmentId)` and `getFunded(fragmentId)` via logs.
+  - Commit `feat(restorer): arc release and event readers`.
+
+- [ ] **X3 · Codex · 45 min · ⛔X1, X2** — `<Vessel/>` component: renders the 12 shards in their polygons (SVG + `<image>` with clipPath) from `polygons.json`, with mock state data. Hover, "dies at epoch N" tooltip, click → side panel.
+  - Commit `feat(web): vessel renderer from shard polygons`.
+
+- [ ] **X4 · Codex · 60 min · ⛔X3** — Visual states:
+  - BROKEN: a hole with jagged edges and an animated crack.
+  - RESTORED: a gold seam along the polygon edge, thickness ∝ USDC (log), subtle glow, label `0xabc…123 · 3.00 USDC · 2 patrons`.
+  - Legend.
+  - Commit `feat(web): broken and gold seam states`.
+
+- [ ] **X5 · Codex · 45 min · ⛔X4, C5, A3** — Real data:
+  - Read `config/fragments.testnet.json` through `@kintsugi/shared`.
+  - Shard image from `NEXT_PUBLIC_WALRUS_AGGREGATOR/v1/blobs/<blobId>`.
+  - State = aggregator HEAD + Blob object via Sui RPC (`end_epoch`) + `Mended` events from Arc via viem.
+  - 10 s cache; "refresh" button.
+  - Commit `feat(web): live state from walrus, sui and arc`.
+
+- [ ] **C7 · Cursor · 20 min · ⛔X2** — Vercel: `vercel link`, root `web/`, `vercel env add` for the `NEXT_PUBLIC_*` vars, first preview deploy. Commit `chore: vercel config`.
+- [ ] **C8 · Cursor · 20 min** — `.github/workflows/ci.yml`: `forge test`, `pnpm -r typecheck`, `pnpm --filter web build`. Commit `ci: contracts and web checks`.
+- [ ] **C9 · Cursor · 20 min · ⛔A5, A6** — `scripts/e2e.ts` for the CLI, **using a long-lived shard** (never a mortal one):
+  1. `break.ts 12` (if T-DEL passed) → wait for BROKEN.
+  2. patronA and patronB fund 1 USDC each.
+  3. `pnpm kintsugi restore --id 12 --file demo/rescuer-copies/shard-12.png --rescuer <rescuer>`.
+  4. Asserts: same blob ID, new revision, pool = 0, rescuer +2 USDC.
+  - Report in §9.
+
+### Phase 3 — Full product (Sat 08:00–12:00)
+
+- [ ] **C10 · Cursor · 08:00 · 15 min** — `scripts/healthcheck.ts`: state of all 12 (current epoch, end_epoch, aggregator HEAD). Report in §9 which mortal shards are **really dead**. If none died yet, note when the epoch changes.
+- [ ] **A7 · Claude · 90 min · ⛔A5, A6** — `restorer/src/server.ts` (Express + multer + CORS for localhost:3000 and the Vercel domain): `/health`, `/state`, `/epoch`, `/restore`, `/break/:id` (with `DEMO_ADMIN_TOKEN`). 5 MB limit. Logs without secrets. Commit `feat(restorer): http api`.
+- [ ] **A8 · Claude · 30 min · ⛔A7** — `sig.ts`: verify the EIP-191 signature of `Kintsugi rescue: fragment {id}, nonce {n}` with single-use nonces (in memory). Commit `feat(restorer): rescuer signature check`.
+- [ ] **X6 · Codex · 60 min · ⛔A3, C6** — Pledge: amount input → `approve` (6 decimals) → `fund` → toast with the Arcscan link → refreshes the pool and patrons. Disable the button if the wallet isn't on Arc testnet (offer to switch networks). Commit `feat(web): sponsor shard with usdc`.
+- [ ] **X7 · Codex · 60 min · ⛔A7, A8** — "Return shard":
+  - Only when the shard is BROKEN: connect wallet → sign → choose file → `POST /restore`.
+  - Step-by-step progress, with names matching the pipeline: computing blob ID → same blob ID ✓ → Morse revision ✓ → certified ✓ → Arc payout ✓.
+  - `FOREIGN_SHARD` error with the message "This shard belongs to another vessel" and a rejection animation.
+  - Commit `feat(web): return shard flow`.
+- [ ] **X8 · Codex · 75 min · ⛔A3, X5** — `/verify/[id]` and the modal when clicking a seam (Part 2). It reads everything **from the browser**, not from the restorer:
+  - **Walrus:** original vs restored blob ID (equal ✓), original vs new object ID (different ✓ "same content, new storage"), certified epoch, end epoch, links to the aggregator and Suiscan.
+  - **Morse:** entry revisions, index of the new one, blob ref, author, rev 0 visible (use `@arcadiasystems/morse-sdk` in the browser; if it causes problems, the restorer exposes `/morse/entry/:id` as a read-only proxy and the UI says so).
+  - **Arc:** `Mended` event (amount, rescuer, matching blobId ✓, tx) with an Arcscan link.
+  - Commit `feat(web): three-layer seam verifier`.
+- [ ] **C11 · Cursor · 30 min · ⛔A7** — `scripts/break.ts <id>` (deletes the long-lived shard's blob and waits for BROKEN) and `scripts/reset-take.sh <id>` (break + 2 pledges) to repeat takes. Commit `chore(scripts): break and reset tools for demo takes`.
+- [ ] **C12 · Cursor · 20 min · ⛔X5** — Production deploy on Vercel. The restorer isn't exposed publicly: the UI shows "Restoration runs from the local verifier (see README)" on the return button, while the artwork and the verification panel work fully.
+- [ ] **C13 · Cursor · 30 min · ⛔X6, X7, X8** — Web e2e with Playwright (local): pledge → break → return → the seam appears → the verification panel shows all ✓. Report in §9.
+
+### Phase 4 — Rehearsal, README and polish (Sat 12:00–14:00)
+
+- [ ] **A9 · Claude · 60 min** — Security and consistency review:
+  - contract (reentrancy, decimals, permissions);
+  - restorer (file validation, signature, admin routes);
+  - no secrets in the repo (`git log -p | grep -iE 'private|suiprivkey'`);
+  - the README doesn't promise more than the project does.
+  - Commit the fixes.
+- [ ] **X9 · Codex · 60 min** — Polish: subtle crack animation, gold glow, `/history` (per-shard timeline: seed → death → restoration, with links), minimal responsive layout, favicon, OG metadata.
+- [ ] **X10 · Codex · 60 min** — `README.md`:
+  1. pitch;
+  2. "Verify in 2 minutes without a wallet" (links: Vercel, contract on Arcscan, Morse publication, a blob on the aggregator, an object on Suiscan);
+  3. how it works (`docs/diagram.svg`);
+  4. why Arc + Walrus + Morse need each other;
+  5. trust model (verifier in the MVP);
+  6. run locally (`pnpm i`, `.env`, `pnpm seed`, `pnpm restorer`, `pnpm web`);
+  7. honest limitations (aggregator caching, testnet resets);
+  8. acknowledged prior art (Plantoid, Hot Potato, Entropy).
+  - No AI credits.
+- [ ] **C14 · Cursor · 60 min** — Rehearsal against the PLAN.md §13 script: run each take, time it and note in §9 what failed.
+- [ ] **E2 · Esteban · 30 min** — Try the demo as a user. Say what to change (small things only).
+
+### Phase 5 — Video (Sat 14:00–17:00)
+
+- [ ] **E3 · Esteban** — Record the takes from the script and the voiceover, then edit down to ≤ 2:00.
+- [ ] **C15 · Cursor** — Live support:
+  - terminal with a visible date (`date; walrus blob-status …; curl -sI …`);
+  - `reset-take.sh` between takes;
+  - funded patron and rescuer wallets;
+  - a browser with two profiles (patron and rescuer).
+- [ ] **Claude / Codex** — Only fix bugs that block takes. No new features.
+
+### Phase 6 — Bonus and submission (Sat 17:00–21:00)
+
+- [ ] **E4 · Esteban** — Is the mainnet bonus approved? It spends real USDC, and Walrus mainnet also requires buying SUI and WAL. Answer in §9: `ARC_MAINNET: yes/no`, `WALRUS_MAINNET: yes/no`.
+- [ ] **A10 · Claude + C16 · Cursor · ⛔E4** — Arc mainnet: deploy, `registerFragment` (1 shard), `fund` 1 USDC and a real `release`. Walrus mainnet (if approved): 1 shard on Morse mainnet → break it by deleting → restore. Save to `config/deployments.mainnet.json`. Codex adds "Mainnet proof" to the README.
+- [ ] **C17 · Cursor · 20 min** — Extend or republish the manifest and the shards that must stay alive during judging (`--epochs 10`). Dead and restored shards are left as they are.
+- [ ] **C18 · Cursor · 20 min** — Final checklist:
+  - public repo;
+  - `git log --format='%an <%ae>' | sort -u` → **Psybre only**;
+  - `git log --format=%B | grep -i co-authored` → empty;
+  - CI green;
+  - Vercel up;
+  - README links working;
+  - `.env` not in the history.
+- [ ] **E5 · Esteban** — Submit the form (PLAN.md §14): repo, video, description, the manifest's Morse entry ID + a blob ID, and his Arc address. **Before 21:00 Saturday.**
+
+---
+
+## 7. Sync points (who waits for whom)
+
+| When | What gets delivered | From → to |
+|---|---|---|
+| Fri ~19:20 | Monorepo + hooks + empty `shared/` | Cursor → everyone (`git pull`) |
+| Fri ~20:00 | `config/blobid-sample.json` (real pair) | Cursor → Claude (A3 test) |
+| Fri ~20:15 | ABI + `networks.ts` in `shared/` | Claude → Codex (X6) and Cursor (C6) |
+| Fri ~20:45 | Go/no-go report in §9 | Cursor → everyone and Esteban |
+| Fri ~21:15 | `config/fragments.testnet.json` | Cursor → Claude (A5) and Codex (X5) |
+| Fri ~21:30 | `config/deployments.testnet.json` | Cursor → Claude (A6) and Codex (X6) |
+| Sat ~10:00 | Restorer HTTP API up on `:8787` | Claude → Codex (X7) and Cursor (C13) |
+
+If you're waiting on something, **don't sit idle**: work with mocks that match the §4 interfaces and switch to real data when it arrives.
+
+---
+
+## 8. Kickoff prompts (copy and paste into each AI)
+
+### Claude Code
+```
+You are the lead engineer on Kintsugi. Read PLAN.md and AGENTS.md in full before starting.
+Your tasks are the ones prefixed "A" in AGENTS.md §6 (contracts/, restorer/, shared/).
+Start A1 now (it has no dependencies), then A2 → A3 → A4 → A5 → A6 → A7 → A8 → A9 in order,
+respecting the ⛔ dependencies. While waiting on something, use mocks that match the interfaces in AGENTS.md §4.
+Rules: small Conventional Commits every 20–40 min, git pull --rebase before every push,
+push to main without asking me, no Co-authored-by trailer or AI mention in commits or code.
+Only touch your own folders. Tick [x] on your tasks in AGENTS.md when done.
+Only ask me if something changes the PLAN.md scope, real money must be spent, or a go/no-go test fails
+with no clear fallback. Before writing any Morse code, read https://docs.morsecms.xyz/llms-full.txt.
+```
+
+### Codex
+```
+You are the frontend and content developer on Kintsugi. Read PLAN.md and AGENTS.md in full before starting.
+Your tasks are the ones prefixed "X" in AGENTS.md §6 (web/, art/, README.md, docs/).
+Start X1 now (deterministic art generator, no dependencies), then X2 → X3 → X4 → X5 → X6 → X7 → X8 → X9 → X10,
+respecting the ⛔ dependencies. While waiting on real data, use mocks shaped like AGENTS.md §4 and PLAN.md §6.2.
+Rules: small Conventional Commits every 20–40 min, git pull --rebase before every push,
+push to main without asking, no Co-authored-by trailers or AI mentions. Only touch your own folders.
+Import types, the ABI and the Arc chain from @kintsugi/shared (don't duplicate them). Tick [x] on your tasks in AGENTS.md.
+Only ask if something changes the PLAN.md scope.
+```
+
+### Cursor
+```
+You own ops, environment, keys, deploys and testing for Kintsugi. Read PLAN.md and AGENTS.md in full.
+Your tasks are the ones prefixed "C" in AGENTS.md §6 (scripts/, config/, .githooks/, .github/, vercel, root package.json).
+Start C0 and C1 in parallel right away. First, set up Psybre's git identity and the hooks from AGENTS.md §2,
+and test that they strip AI trailers. Then C2 → C3 → C4 (go/no-go tests, report in AGENTS.md §9) → C5 (seed, as early as possible)
+→ C6 → C7 → C8 → C9, and on Saturday C10 → C18.
+Do everything that can be automated yourself: install CLIs, generate wallets, .env, CLI faucets, deploys, Vercel, CI.
+Only ask me for what needs my intervention (gh auth login, vercel login, Circle faucet captcha, approving mainnet spending).
+Rules: small commits every 20–40 min, git pull --rebase before push, push without asking, no AI trailers,
+never commit .env or print private keys, never upload copies of the mortal shards (shard-01..06) to Walrus.
+```
+
+---
+
+## 9. Reports and blockers (AIs write here)
+
+### Go/no-go report (Cursor, Fri ~20:45)
+| Test | Result | Notes / fallback |
+|---|---|---|
+| T-INST | | |
+| T-ARC | | |
+| T-MORSE | | |
+| T-OWN | | |
+| T-BLOBID | | |
+| T-DEL | | time until 404: |
+| T-SAME | | |
+| T-REV-DEAD | | |
+| T-ENDIAN | | |
+| Aggregator host / Arc RPC confirmed | | |
+
+### Seed (Cursor)
+- Seed time:  · Walrus epoch at seed:  · Publication:  · Manifest entry ID:
+
+### Saturday healthcheck (Cursor, 08:00)
+- Dead mortal shards:  · Next epoch change:
+
+### Esteban's decisions
+- ARC_MAINNET:  · WALRUS_MAINNET:
+
+### Blockers
+- (date/time · who · problem · chosen fallback)
+
+---
+
+## 10. Definition of done
+- [ ] Part 1: a BROKEN shard returns to ALIVE with the same blob ID and a new Morse revision. The forged piece is rejected.
+- [ ] Part 2: the verification panel shows ✓ for Walrus, Morse and Arc, with links that work without our app.
+- [ ] Part 3: wallet pledges on Arc. `release` pays the rescuer only if the blob ID matches. The seam shows the amount and the address.
+- [ ] At least 1 mortal shard died **naturally** and was filmed with a visible date.
+- [ ] Video ≤ 2:00 · README complete · Vercel up · CI green.
+- [ ] Git history: **Psybre only**, no AI co-authors.
+- [ ] Form submitted before 21:00 Saturday.
