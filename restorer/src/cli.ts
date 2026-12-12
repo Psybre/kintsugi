@@ -2,21 +2,8 @@ import "dotenv/config";
 import { resolve } from "node:path";
 import { loadManifest } from "@kintsugi/shared/node";
 import type { Hex } from "@kintsugi/shared";
-import * as walrus from "./walrus";
-import * as morse from "./morse";
-import * as arc from "./arc";
-import { restore, RestoreFailure, type Deps } from "./verify";
-
-export const realDeps: Deps = {
-  computeBlobId: walrus.computeBlobId,
-  headAggregator: walrus.headAggregator,
-  blobStatus: walrus.blobStatus,
-  readAggregator: walrus.readAggregator,
-  sha256: walrus.sha256,
-  publishDirect: morse.publishDirect,
-  entryGet: morse.entryGet,
-  release: arc.release,
-};
+import { realDeps } from "./deps";
+import { restore, RestoreFailure } from "./verify";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);

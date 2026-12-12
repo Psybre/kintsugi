@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { restore, RestoreFailure, type Deps } from "../src/verify";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { restore, pendingArc, RestoreFailure, type Deps } from "../src/verify";
 import { bytesToBlobId } from "@kintsugi/shared";
 
 const blobId = bytesToBlobId(Uint8Array.from({ length: 32 }, (_, i) => i + 1));
@@ -26,7 +26,31 @@ const brokenThenCertified = () => {
   });
 };
 
+describe("arc retry", () => {
+  it("retries only Arc after a failed payout, without a second Morse publish", async () => {
+    pendingArc.clear();
+    let fail = true;
+    const base = brokenThenCertified();
+    const publishDirect = vi.fn(base.publishDirect);
+    let alive = false;
+    const d: Deps = {
+      ...base,
+      publishDirect: async (...a) => ((alive = true), publishDirect(...a)),
+      headAggregator: async () => alive,
+      blobStatus: async () => ({ certified: alive, endEpoch: alive ? 99 : undefined }),
+      release: async () => { if (fail) throw new Error("rpc down"); return { txHash: ("0x" + "ab".repeat(32)) as any, amount: 1n }; },
+    };
+    await expect(restore(d, { fragment: frag, file: "x", rescuer })).rejects.toMatchObject({ body: { code: "ARC_FAILED" } });
+    fail = false;
+    const r = await restore(d, { fragment: frag, file: "x", rescuer });
+    expect(r.ok).toBe(true);
+    expect(publishDirect).toHaveBeenCalledTimes(1);
+    expect(pendingArc.size).toBe(0);
+  });
+});
+
 describe("restore pipeline", () => {
+  beforeEach(() => pendingArc.clear());
   it("happy path", async () => {
     const r = await restore(brokenThenCertified(), { fragment: frag, file: "x.png", rescuer });
     expect(r.steps).toEqual(["computeBlobId", "blobIdMatch", "morseRevision", "certified", "readback", "arcRelease"]);

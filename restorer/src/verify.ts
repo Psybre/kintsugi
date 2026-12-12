@@ -14,6 +14,12 @@ export interface Deps {
   getMended?(fragmentId: number): Promise<{ blobId?: Hex; txHash: Hex; amount?: bigint }[]>;
 }
 
+/**
+ * Morse revisions published whose Arc payout has not succeeded yet. Only these may be paid
+ * without the shard being BROKEN (retry-Arc-only). In memory: lost on restart.
+ */
+export const pendingArc = new Map<number, { revisionIndex: number; objectId: string; author?: string; endEpoch: number; certifiedEpoch?: number; sha: string }>();
+
 export class RestoreFailure extends Error {
   constructor(public readonly body: RestoreError, public readonly httpStatus: number) {
     super(body.message);
@@ -58,12 +64,21 @@ export async function restore(deps: Deps, input: RestoreInput): Promise<RestoreR
     throw fail("FOREIGN_SHARD", "This shard belongs to another vessel", done, 409);
   mark("blobIdMatch");
 
-  if (alive && !input.allowAlive) throw fail("NOT_BROKEN", `fragment ${f.id} is not broken`, done, 409);
+  const pend = pendingArc.get(f.id);
+  if (alive && !pend && !input.allowAlive) throw fail("NOT_BROKEN", `fragment ${f.id} is not broken`, done, 409);
 
   // 4-5. Morse revision (skip if the entry already points at a live, certified blob with this id)
   let revisionIndex: number;
   let newObjectId: string;
   let author: string | undefined;
+  if (pend) {
+    // Idempotent retry: Morse + Walrus already done, only Arc is missing.
+    ({ revisionIndex, objectId: newObjectId, author } = pend);
+    mark("morseRevision");
+    mark("certified");
+    mark("readback");
+    return finishArc(deps, input, done, { blobId, originalHex, revisionIndex, newObjectId, author, endEpoch: pend.endEpoch, certifiedEpoch: pend.certifiedEpoch, readSha: pend.sha });
+  }
   try {
     const pub = await deps.publishDirect(f.entryId, file, input.epochs ?? 5);
     revisionIndex = pub.revisionIndex;
@@ -93,6 +108,20 @@ export async function restore(deps: Deps, input: RestoreInput): Promise<RestoreR
     throw fail("READBACK_MISMATCH", "bytes read back differ from the original sha256", done, 502);
   mark("readback");
 
+  pendingArc.set(f.id, { revisionIndex, objectId: newObjectId, author, endEpoch: st.endEpoch, certifiedEpoch: st.initialCertifiedEpoch, sha: readSha });
+  return finishArc(deps, input, done, { blobId, originalHex, revisionIndex, newObjectId, author, endEpoch: st.endEpoch, certifiedEpoch: st.initialCertifiedEpoch, readSha });
+}
+
+async function finishArc(
+  deps: Deps,
+  input: RestoreInput,
+  done: RestoreStep[],
+  p: { blobId: string; originalHex: Hex; revisionIndex: number; newObjectId: string; author?: string; endEpoch: number; certifiedEpoch?: number; readSha: string },
+): Promise<RestoreResult> {
+  const { fragment: f, rescuer } = input;
+  const mark = (s: RestoreStep) => (done.push(s), input.onStep?.(s));
+  const { blobId, originalHex, revisionIndex, newObjectId, author, readSha } = p;
+  const st = { endEpoch: p.endEpoch, initialCertifiedEpoch: p.certifiedEpoch };
   // 8. Arc payout
   let tx: { txHash: Hex; amount: bigint };
   try {
@@ -101,6 +130,7 @@ export async function restore(deps: Deps, input: RestoreInput): Promise<RestoreR
     throw fail("ARC_FAILED", `Arc release failed (Morse revision ${revisionIndex} is already published; retry to pay): ${e.message}`, done, 502);
   }
   mark("arcRelease");
+  pendingArc.delete(f.id);
 
   return {
     ok: true,
