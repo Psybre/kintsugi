@@ -152,6 +152,15 @@ if is_windows; then
   " >/dev/null
 fi
 
+if is_windows; then
+  # Avast Web Shield MITM uses "Avast Web/Mail Shield Root". The Rust CLIs reject it.
+  # Do not turn Avast off. Exempt only these two binaries from HTTPS scanning:
+  #   Avast → Settings → Protection → Core Shields → Web Shield → gear
+  #   → Exceptions → add the files below. HTTPS scanning stays on for other apps.
+  log "Avast HTTPS exception (required for walrus/sui, do not disable the shield)"
+  printf '  %s\n' "${LOCAL_BIN}/walrus.exe" "${LOCAL_BIN}/sui.exe"
+fi
+
 log "T-INST"
 fail=0
 for cmd in forge cast sui walrus morse pnpm node jq; do
