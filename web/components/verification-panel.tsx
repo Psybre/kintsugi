@@ -1,5 +1,19 @@
 import type { VerificationCheck, VerificationReport } from "@kintsugi/shared";
 
+type CheckState = "ok" | "fail" | "unavailable";
+
+// "unavailable" means the source could not be read (e.g. no public restorer for Morse): neutral, not a failure.
+function checkState(check: VerificationCheck): CheckState {
+  if (check.status) return check.status;
+  return check.ok ? "ok" : "fail";
+}
+
+const mark = (check: VerificationCheck) => ({ ok: "✓", fail: "✗", unavailable: "—" })[checkState(check)];
+const markTone = (check: VerificationCheck) =>
+  ({ ok: "text-emerald-300", fail: "text-red-300", unavailable: "text-parchment/40" })[checkState(check)];
+const markLabel = (check: VerificationCheck) =>
+  ({ ok: "Verified", fail: "Not verified", unavailable: "Not available" })[checkState(check)];
+
 function ProofColumn({ title, checks }: { title: string; checks: VerificationCheck[] }) {
   return (
     <section className="bg-lacquer p-6 md:p-7">
@@ -7,11 +21,16 @@ function ProofColumn({ title, checks }: { title: string; checks: VerificationChe
       <ul className="mt-6 space-y-5">
         {checks.map((check) => (
           <li className="grid grid-cols-[1.25rem_1fr] gap-3" key={check.label}>
-            <span aria-label={check.ok ? "Verified" : "Not verified"} className={check.ok ? "text-emerald-300" : "text-red-300"}>
-              {check.ok ? "✓" : "✗"}
+            <span aria-label={markLabel(check)} className={markTone(check)} title={markLabel(check)}>
+              {mark(check)}
             </span>
             <div>
-              <p className="text-sm text-parchment/85">{check.label}</p>
+              <p className="text-sm text-parchment/85">
+                {check.label}
+                {checkState(check) === "unavailable" ? (
+                  <span className="ml-2 text-[0.65rem] uppercase tracking-[0.16em] text-parchment/40">not available</span>
+                ) : null}
+              </p>
               {check.detail ? <p className="mt-1 text-xs leading-5 text-parchment/40">{check.detail}</p> : null}
               {check.href ? (
                 <a className="mt-2 inline-block text-[0.65rem] uppercase tracking-[0.16em] text-gold hover:underline" href={check.href} rel="noreferrer" target="_blank">

@@ -1,6 +1,6 @@
 "use client";
 
-import { restorerMorseReader, verifyFragment, type VerificationReport } from "@kintsugi/shared";
+import { morseReaderFor, verifyFragment, type VerificationReport } from "@kintsugi/shared";
 import { useEffect, useState } from "react";
 
 import { VerificationPanel } from "@/components/verification-panel";
@@ -28,6 +28,7 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
       return;
     }
     const controller = new AbortController();
+    // Local dev without the env var still finds the restorer; a public page never calls a localhost URL.
     const proxyUrl = process.env.NEXT_PUBLIC_RESTORER_URL
       ?? (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:8787" : undefined);
     setLoading(true);
@@ -36,7 +37,8 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
     void verifyFragment({
       ...publicStateContext,
       fragment,
-      morse: proxyUrl ? restorerMorseReader(proxyUrl) : undefined,
+      morse: morseReaderFor(proxyUrl, window.location.hostname),
+      morsePublicationId: manifest.publicationId,
       signal: controller.signal,
     }).then((result) => {
       if (!controller.signal.aborted) setReport(result);
