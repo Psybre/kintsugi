@@ -332,7 +332,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
   - 10 s cache; "refresh" button.
   - Commit `feat(web): live state from walrus, sui and arc`.
 
-- [ ] **C7 · Cursor · 20 min · ⛔X2** — Vercel: `vercel link`, root `web/`, `vercel env add` for the `NEXT_PUBLIC_*` vars, first preview deploy. Commit `chore: vercel config`.
+- [x] **C7 · Cursor · 20 min · ⛔X2** — Vercel: `vercel link`, root `web/`, `vercel env add` for the `NEXT_PUBLIC_*` vars, first preview deploy. Commit `chore: vercel config`.
 - [x] **C8 · Cursor · 20 min** — `.github/workflows/ci.yml`: `forge test`, `pnpm -r typecheck`, `pnpm --filter web build`. Commit `ci: contracts and web checks`.
 - [ ] **C9 · Cursor · 20 min · ⛔A5, A6** — `scripts/e2e.ts` for the CLI, **using a long-lived shard** (never a mortal one):
   1. `break.ts 12` (if T-DEL passed) → wait for BROKEN.
@@ -535,6 +535,7 @@ never commit .env or print private keys, never upload copies of the mortal shard
 - Fri 12/11 20:03 CR · Cursor · Walrus store still returns NOT_REGISTERED while epoch 609 is changing. Tried `--epochs 1` and `--epochs 2` on a canary. `walrus info` says the earliest epoch end is 2026-12-13 02:01 UTC (Sat 20:01 CR). Fallback: do not seed until a canary store succeeds, so the mortal shards are not uploaded twice.
 - Fri 12/11 23:39 CR · Claude · **Canary deadline reached, no success.** 11 store attempts every 15 min (02:53–05:29 UTC), all failed; Walrus testnet still `currentEpoch 609`, "epoch change in progress". **Timing conflict resolved:** `walrus info`'s "earliest epoch end" is just *query time + 24 h* (at 05:39 UTC it said 2026-12-13 05:39 UTC), so the 02:01/02:41 values were meaningless. The real schedule is the on-chain `EpochChangeStart` at ~22:57 UTC (16:57 CR) daily, and no 1-epoch blob can die naturally until a store works. Stopped here per the fallback rule; waiting for Esteban's decision (keep waiting on testnet vs Walrus mainnet, which needs real SUI/WAL). Nobody buys anything.
 - Fri 12/11 20:10 CR · Cursor · `KintsugiRescue` is deployed on Arc testnet at `0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46` (tx `0xed9607e2…`, block 76868046). `registerFragment` waits on `config/fragments.testnet.json` from the seed. C6 stays open until those 12 calls land.
+- Fri 12/11 23:50 CR · Cursor · Vercel preview is up at https://kintsugi-98u9utsxx-estebans-projects-9271b269.vercel.app (project `kintsugi`, root `web`, SSO off). Public `NEXT_PUBLIC_*` vars are set. The first build died on `ERR_PNPM_IGNORED_BUILDS` for bufferutil, keccak and utf-8-validate; those are now `allowBuilds: false`. Walrus epoch 609 was still changing at 20:53 CR, so the seed has not run.
 
 ---
 
