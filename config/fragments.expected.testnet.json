@@ -1,0 +1,101 @@
+{
+  "note": "Computed locally with `walrus blob-id` (no upload). Draft: NOT registered in the contract. Verify after the seed with scripts/expected-blobids.ts check.",
+  "fragments": [
+    {
+      "id": 1,
+      "slug": "shard-01",
+      "mortal": true,
+      "sha256": "de6acec3e7f132ffbd6af97a439b27cfc285d1f3736ae0274da7a486950002ef",
+      "expectedBlobId": "RvoH7kLSpp_I4uGI8d2EAXZ8t69D3_EZRW24F9XxqSw",
+      "expectedBlobIdHex": "0x46fa07ee42d2a69fc8e2e188f1dd8401767cb7af43dff119456db817d5f1a92c"
+    },
+    {
+      "id": 2,
+      "slug": "shard-02",
+      "mortal": true,
+      "sha256": "87b786f6e779d19f9f580bc02187713e1e42aa00fdfb161e2762e1474311cdbf",
+      "expectedBlobId": "J3bD-HhN0lpcrx5JYTi7deuf4YsK6-4y9AabytPcvpM",
+      "expectedBlobIdHex": "0x2776c3f8784dd25a5caf1e496138bb75eb9fe18b0aebee32f4069bcad3dcbe93"
+    },
+    {
+      "id": 3,
+      "slug": "shard-03",
+      "mortal": true,
+      "sha256": "6a51035875c3f0a0d3699f689e57c098f42e76027fe6801c4a27c66369d55149",
+      "expectedBlobId": "m8NWo49KoROauoUJNaj9u3k_8nsAohhYwZ4V58WNlnI",
+      "expectedBlobIdHex": "0x9bc356a38f4aa1139aba850935a8fdbb793ff27b00a21858c19e15e7c58d9672"
+    },
+    {
+      "id": 4,
+      "slug": "shard-04",
+      "mortal": true,
+      "sha256": "3f58b29699c76bd06ac9f931f927364e173dd002a43dba8175b3cc388265c4ac",
+      "expectedBlobId": "9N6CC43cCf1lWxw23ehNLgHUAmTTZZMPic0APil-HpY",
+      "expectedBlobIdHex": "0xf4de820b8ddc09fd655b1c36dde84d2e01d40264d365930f89cd003e297e1e96"
+    },
+    {
+      "id": 5,
+      "slug": "shard-05",
+      "mortal": true,
+      "sha256": "e99a7da08d0b00f67a6269ee3ed07f11cb63c8942bafc31feb0c801ddf6617ba",
+      "expectedBlobId": "aKIF4-8B_aBHx7gUFLwjfrY8iFtFmPwo5sJOLXjKNGE",
+      "expectedBlobIdHex": "0x68a205e3ef01fda047c7b81414bc237eb63c885b4598fc28e6c24e2d78ca3461"
+    },
+    {
+      "id": 6,
+      "slug": "shard-06",
+      "mortal": true,
+      "sha256": "22a1fe60d56ec56ec06029ff0a61acd078ca50a947689d01bc9a0a256630cd59",
+      "expectedBlobId": "Suz4WYaWKeheEr48tldFRuwhXVTcV81FDMu11_pZ490",
+      "expectedBlobIdHex": "0x4aecf859869629e85e12be3cb6574546ec215d54dc57cd450ccbb5d7fa59e3dd"
+    },
+    {
+      "id": 7,
+      "slug": "shard-07",
+      "mortal": false,
+      "sha256": "e22304536c628d993f503cb947f1e99b701f9bff0a0a68da10cd89b0df7eff99",
+      "expectedBlobId": "aDIt_lAeQMZlFyPEVkwAaM-qk74ycmsMILiGZG5zwyg",
+      "expectedBlobIdHex": "0x68322dfe501e40c6651723c4564c0068cfaa93be32726b0c20b886646e73c328"
+    },
+    {
+      "id": 8,
+      "slug": "shard-08",
+      "mortal": false,
+      "sha256": "e26ce73231a74cd281ef8be6c4a74854e854ba346935dcf3fa2e101d8cabb448",
+      "expectedBlobId": "QVLTVaAiQP3cBNt2QrJEtmN-4Q4yZOamn4ufiLLIl4Y",
+      "expectedBlobIdHex": "0x4152d355a02240fddc04db7642b244b6637ee10e3264e6a69f8b9f88b2c89786"
+    },
+    {
+      "id": 9,
+      "slug": "shard-09",
+      "mortal": false,
+      "sha256": "7cbaa43eb49ea8d9f934b3e2bc74def51be37699aac4df5d1c13a7152f5880a2",
+      "expectedBlobId": "ds3YuYOiF4tJR6sZXz0b8mocUoAzJttbaiJSLdY0l64",
+      "expectedBlobIdHex": "0x76cdd8b983a2178b4947ab195f3d1bf26a1c52803326db5b6a22522dd63497ae"
+    },
+    {
+      "id": 10,
+      "slug": "shard-10",
+      "mortal": false,
+      "sha256": "d4782e3feac481c8bd6fdf1c600be875b389ba77d4f4cf0060af1283ad1df481",
+      "expectedBlobId": "q_K4-R3by-YPtXuDYevQcNb1H1tJK5NfEmjzNCuQB74",
+      "expectedBlobIdHex": "0xabf2b8f91ddbcbe60fb57b8361ebd070d6f51f5b492b935f1268f3342b9007be"
+    },
+    {
+      "id": 11,
+      "slug": "shard-11",
+      "mortal": false,
+      "sha256": "22bc9181ad1738800127c65a1b7f2577cbe4b8d25920c65f3fc239f9bfd8bd88",
+      "expectedBlobId": "1PtS1eqjPi9EhCTFbbKHNvehrdGDb6uGUHFvcA4SBTU",
+      "expectedBlobIdHex": "0xd4fb52d5eaa33e2f448424c56db28736f7a1add1836fab8650716f700e120535"
+    },
+    {
+      "id": 12,
+      "slug": "shard-12",
+      "mortal": false,
+      "sha256": "1ad11f804ff3110cddad08ea240b85def185b7addffbf40262a037e9b3cd1c90",
+      "expectedBlobId": "u2Qc0uNvLL88bDKamDi8S7y7SDpA8o0QY84DvBzSmCg",
+      "expectedBlobIdHex": "0xbb641cd2e36f2cbf3c6c329a9838bc4bbcbb483a40f28d1063ce03bc1cd29828"
+    }
+  ]
+}

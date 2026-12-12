@@ -1,10 +1,10 @@
 import { CliError, findKey, parseJsonOutput, run } from "./exec";
 
-const BIN = process.env.MORSE_BIN ?? "morse";
+const bin = () => process.env.MORSE_BIN ?? "morse";
 const base = () => ["--json", "--network", process.env.MORSE_NETWORK ?? "testnet"];
 const env = () => ({ MORSE_PRIVATE_KEY: process.env.MORSE_PRIVATE_KEY });
 const J = (out: string) => parseJsonOutput("morse", out);
-const go = (args: string[], timeoutMs = 180_000) => run("morse", BIN, [...base(), ...args], { env: env(), timeoutMs });
+const go = (args: string[], timeoutMs = 180_000) => run("morse", bin(), [...base(), ...args], { env: env(), timeoutMs });
 
 export interface MorseRevision {
   index: number;
@@ -75,5 +75,5 @@ export async function listEntries(): Promise<unknown> {
 }
 
 export async function morseVersion(): Promise<string> {
-  return (await run("morse", BIN, ["--version"], { timeoutMs: 10_000 })).trim();
+  return (await run("morse", bin(), ["--version"], { timeoutMs: 10_000 })).trim();
 }

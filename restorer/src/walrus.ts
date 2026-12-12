@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { CliError, findKey, parseJsonOutput, run } from "./exec";
 
-const BIN = process.env.WALRUS_BIN ?? "walrus";
+const bin = () => process.env.WALRUS_BIN ?? "walrus";
 const cfg = () => (process.env.WALRUS_CONFIG ? ["--config", process.env.WALRUS_CONFIG] : []);
 const aggregator = () => {
   const a = process.env.WALRUS_AGGREGATOR_URL ?? process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR;
@@ -13,7 +13,7 @@ const J = (out: string) => parseJsonOutput("walrus", out);
 
 /** Computes the blob ID of a file WITHOUT storing it. */
 export async function computeBlobId(file: string): Promise<string> {
-  const out = await run("walrus", BIN, [...cfg(), "blob-id", file, "--json"]);
+  const out = await run("walrus", bin(), [...cfg(), "blob-id", file, "--json"]);
   let id: unknown;
   try {
     id = findKey(J(out), "blobId");
@@ -36,7 +36,7 @@ export interface BlobStatus {
 export async function blobStatus(blobId: string): Promise<BlobStatus> {
   let out: string;
   try {
-    out = await run("walrus", BIN, [...cfg(), "blob-status", "--blob-id", blobId, "--json"]);
+    out = await run("walrus", bin(), [...cfg(), "blob-status", "--blob-id", blobId, "--json"]);
   } catch (e) {
     if (e instanceof CliError && e.kind === "EXIT") return { raw: e.stderr, state: "nonexistent", certified: false };
     throw e;
@@ -65,19 +65,19 @@ export async function blobStatus(blobId: string): Promise<BlobStatus> {
 
 /** Current Walrus epoch from `walrus info`. */
 export async function currentEpoch(): Promise<number> {
-  const raw = J(await run("walrus", BIN, [...cfg(), "info", "--json"]));
+  const raw = J(await run("walrus", bin(), [...cfg(), "info", "--json"]));
   const e = findKey(raw, "currentEpoch", "epoch");
   if (e === undefined) throw new CliError("walrus", "PARSE", "no epoch in `walrus info --json`");
   return Number(e);
 }
 
 export async function walrusVersion(): Promise<string> {
-  return (await run("walrus", BIN, ["--version"], { timeoutMs: 10_000 })).trim();
+  return (await run("walrus", bin(), ["--version"], { timeoutMs: 10_000 })).trim();
 }
 
 /** Deletes a deletable blob by Sui Blob object ID (demo `break`). */
 export async function deleteBlob(objectId: string): Promise<void> {
-  await run("walrus", BIN, [...cfg(), "delete", "--object-ids", objectId, "--yes"], { timeoutMs: 180_000 });
+  await run("walrus", bin(), [...cfg(), "delete", "--object-ids", objectId, "--yes"], { timeoutMs: 180_000 });
 }
 
 /** HEAD on the aggregator: true iff it serves the blob (200). */
