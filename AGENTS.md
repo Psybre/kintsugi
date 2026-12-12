@@ -473,16 +473,16 @@ never commit .env or print private keys, never upload copies of the mortal shard
 ### Go/no-go report (Cursor, Fri ~20:45)
 | Test | Result | Notes / fallback |
 |---|---|---|
-| T-INST | | |
-| T-ARC | | |
-| T-MORSE | | |
-| T-OWN | | |
-| T-BLOBID | | |
-| T-DEL | | time until 404: |
-| T-SAME | | |
-| T-REV-DEAD | | |
-| T-ENDIAN | | |
-| Aggregator host / Arc RPC confirmed | | |
+| T-INST | ✅ | forge 1.9.0, cast, sui 1.86.0, walrus 1.62.0, morse 0.14.0, pnpm 11.8.0, node 24, jq 1.8.2 |
+| T-ARC | ❌ | Deployer USDC balance is 0. Waiting on the Circle faucet for `0x42Bf18Bc0493Fd3b196f0f0D7f619d2708A79077`. RPC `https://rpc.testnet.arc.io` returns chain id 5042002; USDC `0x3600…0000` `decimals()` is 6. |
+| T-MORSE | | Not run. Walrus store is blocked while the testnet epoch change is in progress. |
+| T-OWN | | Not run. Same blocker. |
+| T-BLOBID | | `walrus blob-id` exists. Store did not finish, so the stored id was not compared. |
+| T-DEL | | time until 404: not run |
+| T-SAME | | Not run. |
+| T-REV-DEAD | | Not run. |
+| T-ENDIAN | | Not run. |
+| Aggregator host / Arc RPC confirmed | ✅ | Aggregator `https://aggregator.walrus-testnet.walrus.space` (docs.wal.app). Arc RPC `https://rpc.testnet.arc.io`. Sui RPC `https://fullnode.testnet.sui.io:443`. |
 
 ### Seed (Cursor)
 - Seed time:  · Walrus epoch at seed:  · Publication:  · Manifest entry ID:
@@ -496,6 +496,8 @@ never commit .env or print private keys, never upload copies of the mortal shard
 ### Blockers
 - (date/time · who · problem · chosen fallback)
 - Fri 12/11 · Claude · `pnpm` exits non-zero on `[ERR_PNPM_IGNORED_BUILDS] esbuild` (vitest dep), which breaks `pnpm exec/-r` runs. Cursor: add `onlyBuiltDependencies: [esbuild]` to `pnpm-workspace.yaml`. Meanwhile I call `node_modules` bins directly. Also: foundry v1.10.1 installed at `C:\Users\pc\foundry-bin` (add to PATH); Solidity deps via `contracts/install-deps.sh`.
+- Fri 12/11 19:45 CR · Cursor · Walrus testnet epoch change is in progress (epoch 609). `walrus store` fails with "blob has not been registered or has already expired". Chosen fallback: retry the go/no-go stores and the seed as soon as `walrus info` no longer says the change is in progress. Sui faucet and 0.20 WAL are already on the backend address.
+- Fri 12/11 19:45 CR · Cursor · Arc deployer has 0 USDC. Needs Esteban at https://faucet.circle.com for `0x42Bf18Bc0493Fd3b196f0f0D7f619d2708A79077` (Arc testnet). Then `scripts/fund.ts` spreads 5 USDC and gas to the other wallets.
 
 ---
 

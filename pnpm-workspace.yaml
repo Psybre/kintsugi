@@ -6,4 +6,4 @@ packages:
   - "art"
   - "scripts"
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: true
