@@ -10,7 +10,10 @@ import { getLogsChunked } from "./logs";
 import { getBlobObject, getWalrusEpoch, SUI_GRAPHQL } from "./sui";
 
 export interface StateContext {
+  /** Arc network of the rescue contract. */
   network: KintsugiNetwork;
+  /** Walrus/Sui network of the shards. Defaults to `network`. */
+  storageNetwork?: KintsugiNetwork;
   rescueAddress?: Hex;
   /** Deployment block of the rescue contract (config/deployments.*.json blockNumber). */
   fromBlock?: bigint;
@@ -40,7 +43,7 @@ export function deriveStatus(p: {
 }
 
 export async function readFragmentStates(fragments: Fragment[], ctx: StateContext): Promise<FragmentState[]> {
-  const gqlUrl = ctx.suiGraphql ?? SUI_GRAPHQL[ctx.network];
+  const gqlUrl = ctx.suiGraphql ?? SUI_GRAPHQL[ctx.storageNetwork ?? ctx.network];
   const pub = createPublicClient({ chain: chainFor(ctx.network), transport: http(ctx.arcRpc) });
 
   // One chunked log scan for all fragments: latest Mended per fragment gives the current Blob object.

@@ -26,7 +26,10 @@ export function restorerMorseReader(restorerUrl: string): MorseReader {
 }
 
 export interface VerifyContext {
+  /** Arc network of the rescue contract (events, explorer links). */
   network: KintsugiNetwork;
+  /** Walrus/Sui/Morse network of the shards. Defaults to `network`. Sat 12/12 demo: mainnet storage, testnet Arc. */
+  storageNetwork?: KintsugiNetwork;
   fragment: Fragment;
   rescueAddress: Hex;
   /** Block where the rescue contract was deployed (config/deployments.*.json blockNumber). Log reads start here. */
@@ -55,7 +58,8 @@ const sameObj = (a?: string, b?: string) => !!a && !!b && suiObjectIdToBytes32(a
 
 export async function verifyFragment(ctx: VerifyContext): Promise<VerificationReport> {
   const { fragment: f, network } = ctx;
-  const gqlUrl = ctx.suiGraphql ?? SUI_GRAPHQL[network];
+  const storage = ctx.storageNetwork ?? network;
+  const gqlUrl = ctx.suiGraphql ?? SUI_GRAPHQL[storage];
   const chain = chainFor(network);
   const pub = createPublicClient({ chain, transport: http(ctx.arcRpc) });
   const fromBlock = ctx.fromBlock;
@@ -90,12 +94,12 @@ export async function verifyFragment(ctx: VerifyContext): Promise<VerificationRe
   if (cur?.walrusPackage) epoch = (await safe(() => getWalrusEpoch(gqlUrl, cur.walrusPackage!, ctx.signal))).v;
 
   if (oldObj.v)
-    walrus.push(ok("Original Blob object", oldObj.v.exists, oldObj.v.exists ? "still exists" : "deleted or expired on Sui", suiObjectUrl(network, f.originalObjectId)));
+    walrus.push(ok("Original Blob object", oldObj.v.exists, oldObj.v.exists ? "still exists" : "deleted or expired on Sui", suiObjectUrl(storage, f.originalObjectId)));
   if (newObj) {
     const o = newObj.v;
     if (!o || newObj.err) walrus.push(ok("Restored Blob object readable", false, newObj.err));
     else {
-      walrus.push(ok("Restored Blob object exists", o.exists, undefined, suiObjectUrl(network, o.objectId)));
+      walrus.push(ok("Restored Blob object exists", o.exists, undefined, suiObjectUrl(storage, o.objectId)));
       const sameBlob = o.blobIdU256 !== undefined && blobIdFromU256(o.blobIdU256) === f.originalBlobId;
       walrus.push(ok("Restored blob ID equals the original blob ID", sameBlob, o.blobIdU256 ? blobIdFromU256(o.blobIdU256) : undefined));
       walrus.push(ok("New Sui object ID (same content, new storage)", !sameObj(o.objectId, f.originalObjectId), `${f.originalObjectId.slice(0, 10)}… → ${o.objectId.slice(0, 10)}…`));
