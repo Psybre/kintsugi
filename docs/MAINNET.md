@@ -61,6 +61,8 @@ fresh mainnet keys (`cast wallet new`) into `.env` as `MAINNET_*`. Keys never le
    ```bash
    cast send $RESCUE "registerFragment(uint256,bytes32)" 7 <blobIdHex> --rpc-url $ARC_MAINNET_RPC --private-key $DEPLOYER_PK --gas-price 25gwei
    ```
+   Or, when `config/fragments.mainnet.json` exists: `KINTSUGI_NETWORK=mainnet FRAGMENT_IDS=7 forge script script/Register.s.sol --rpc-url $ARC_MAINNET_RPC --broadcast --with-gas-price 25gwei` (simulated against testnet: registers only #7).
+   Before any mainnet transaction, `KINTSUGI_NETWORK=mainnet pnpm --filter restorer doctor` (read-only) must show the verifier matches and has gas.
 5. patronA: `approve(rescue, 1000000)` then `fund(7, 1000000)` (1 USDC).
 6. Release with the verifier through the restorer (`KINTSUGI_NETWORK=mainnet pnpm kintsugi restore …`) when
    Walrus mainnet is used, or with `cast send … release(...)` passing the restored blob ID otherwise.
