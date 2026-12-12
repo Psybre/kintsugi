@@ -1,0 +1,10 @@
+{
+  "network": "testnet",
+  "chainId": 5042002,
+  "deployer": "0x42Bf18Bc0493Fd3b196f0f0D7f619d2708A79077",
+  "verifier": "0x2eCf572632f3Bdc958241C85613C52F4839FFC26",
+  "patronA": "0x5f52bc2b7ef31372D432D4aede7Fa919e50Ed2fB",
+  "patronB": "0x40a99c4DF6A914bb8d88a7f7ac2EfBE0452652C9",
+  "rescuer": "0xb3Dd29Bf151Bf2388D3D89d22d72366a4dED1755",
+  "suiAddress": "0xdf4cd480d234564fada469662064d98dc42b6097a97840caecf8dd616fdf66af"
+}

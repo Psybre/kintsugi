@@ -256,7 +256,7 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
   - Pages: `/` (artwork), `/fragment/[id]`, `/verify/[id]`, `/history`.
   - Commit `feat(web): scaffold with wallet and arc chain`.
 
-- [ ] **C2 · Cursor · 15 min · ⛔C1** — `scripts/gen-wallets.ts`:
+- [x] **C2 · Cursor · 15 min · ⛔C1** — `scripts/gen-wallets.ts`:
   - EVM with `cast wallet new` × 5 (deployer, verifier, patronA, patronB, rescuer).
   - Sui: `sui client new-address ed25519` → export as `suiprivkey1…` for `MORSE_PRIVATE_KEY`.
   - Write `.env` (never committed) and print **public addresses only** to `config/addresses.testnet.json` (committed).
