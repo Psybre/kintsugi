@@ -1,0 +1,15 @@
+{
+  "_source": "Walrus testnet BlobCertified events via Sui GraphQL (package 0xd847…0c66, epoch 563, end_epoch 639). base64url IDs were served (HTTP 200) by the aggregator in the little-endian form and 404 in big-endian, on 2026-12-12.",
+  "pairs": [
+    {
+      "u256": "7558578729236760737772574985549163510144527952042186894214517452030804214668",
+      "blobId": "jMO7zmceWyo_nPZA3cmOLZrQYiWf-NHlmW0gIQMBthA",
+      "objectId": "0x91cd82eafb42cb91d3209daa1e3efecc1ed8c2cc625f69aaa10e427001478aa2"
+    },
+    {
+      "u256": "21101149176631611016895311363022222103301296864477202001916660128505312688749",
+      "blobId": "bbq1627SQfMAkXY3StD5yR3vFldqcrRto8wWIMPTpi4",
+      "objectId": "0xc9d40c649c7cb2edbb265a6b054ea9b873aa12fcba1404264655d28e4420acf5"
+    }
+  ]
+}

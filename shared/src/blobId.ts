@@ -5,9 +5,9 @@
  * On Sui the Blob object stores it as a u256 (decimal). The bytes32 we put in the
  * contract is the RAW 32 bytes of the base64 form (hex of base64url-decoded bytes).
  *
- * [VERIFY] byte order between the u256 and the base64 bytes: Walrus serialises the u256
- * little-endian (BCS), so u256 -> bytes is little-endian. Confirmed against the real pair
- * in config/blobid-sample.json once Cursor writes it (see test/blobId.test.ts).
+ * Byte order (T-ENDIAN, verified): the Sui u256 -> bytes is LITTLE-endian. Confirmed on 2026-12-12
+ * with real testnet blobs: the little-endian base64url form is served by the aggregator (200),
+ * the big-endian form is 404. See test/fixtures/real-pairs.json.
  */
 
 export type Hex = `0x${string}`;
