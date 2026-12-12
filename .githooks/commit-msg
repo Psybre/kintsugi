@@ -1,0 +1,6 @@
+#!/bin/sh
+MSG_FILE="$1"
+TMP="$(mktemp)"
+grep -viE '^co-authored-by:.*(claude|anthropic|codex|openai|cursor|copilot|gpt|chatgpt|gemini)|generated (with|by).*(claude|codex|cursor|ai|gpt)|noreply@anthropic\.com|cursoragent@cursor\.com|🤖' "$MSG_FILE" > "$TMP" || true
+cat "$TMP" > "$MSG_FILE"
+rm -f "$TMP"

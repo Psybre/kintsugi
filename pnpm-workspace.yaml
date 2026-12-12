@@ -1,0 +1,9 @@
+packages:
+  - "contracts"
+  - "shared"
+  - "restorer"
+  - "web"
+  - "art"
+  - "scripts"
+allowBuilds:
+  esbuild: set this to true or false

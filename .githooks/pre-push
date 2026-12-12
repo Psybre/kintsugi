@@ -1,0 +1,15 @@
+#!/bin/sh
+EXPECTED_NAME="$(git config user.name)"
+EXPECTED_EMAIL="$(git config user.email)"
+RANGE="origin/main..HEAD"
+git rev-parse --verify -q origin/main >/dev/null || RANGE="HEAD"
+BAD=$(git log $RANGE --format='%an|%ae|%cn|%ce' | grep -v "^${EXPECTED_NAME}|${EXPECTED_EMAIL}|${EXPECTED_NAME}|${EXPECTED_EMAIL}$" || true)
+if [ -n "$BAD" ]; then
+  echo "❌ Push blocked: commits with author/committer other than ${EXPECTED_NAME} <${EXPECTED_EMAIL}>:" >&2
+  echo "$BAD" >&2
+  exit 1
+fi
+if git log $RANGE --format='%B' | grep -qiE 'co-authored-by:.*(claude|anthropic|codex|openai|cursor|copilot|gpt)'; then
+  echo "❌ Push blocked: message contains an AI co-author." >&2
+  exit 1
+fi

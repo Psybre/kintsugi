@@ -199,7 +199,7 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
   3. In the terminal: `gh auth login` and `vercel login` (Cursor can't do these logins for you).
   4. Open 3 windows (Claude Code, Codex and Cursor) in the repo folder and paste each one its **kickoff prompt** (section 8).
 
-- [ ] **C0 · Cursor · 15 min · no dependencies**
+- [x] **C0 · Cursor · 15 min · no dependencies**
   - Monorepo with pnpm workspaces: `contracts`, `shared`, `restorer`, `web`, `art`, `scripts`.
   - `.gitignore` (node_modules, .env, out/, cache/, broadcast/, demo/, .vercel).
   - `.env.example` (PLAN.md §10), `CLAUDE.md`, `.claude/settings.json`, `.githooks/*` (section 2).

@@ -1,0 +1,6 @@
+{
+  "name": "@kintsugi/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Foundry package for KintsugiRescue. Contract source is owned by the contracts lane."
+}
