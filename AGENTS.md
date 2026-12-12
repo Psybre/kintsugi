@@ -218,14 +218,14 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
 
 ### Phase 1 — Foundations and go/no-go (Fri 19:00–20:45)
 
-- [ ] **A1 · Claude · 45 min · no dependencies** — `contracts/src/KintsugiRescue.sol` per PLAN.md §6.3.
+- [x] **A1 · Claude · 45 min · no dependencies** — `contracts/src/KintsugiRescue.sol` per PLAN.md §6.3.
   - OpenZeppelin (`Ownable`, `SafeERC20`, `ReentrancyGuard`), Solidity 0.8.24+.
   - USDC through the ERC-20 interface (6 decimals). No `msg.value`.
   - Custom errors: `NotVerifier`, `UnknownFragment`, `AlreadyRegistered`, `BlobMismatch`, `EmptyPool`, `ZeroAmount`.
   - `Deploy.s.sol` (reads `USDC_ADDRESS` and `VERIFIER` from env) and `Register.s.sol` (reads `config/fragments.testnet.json` → `registerFragment` × 12).
   - Commits: `feat(contracts): KintsugiRescue core`, `feat(contracts): deploy and register scripts`.
 
-- [ ] **A2 · Claude · 30 min · ⛔A1** — Foundry tests with a 6-decimal MockUSDC:
+- [x] **A2 · Claude · 30 min · ⛔A1** — Foundry tests with a 6-decimal MockUSDC:
   - fund adds to the pool and counts patrons.
   - release pays everything and resets the pool to 0.
   - release with another blobId → `BlobMismatch`.
@@ -235,7 +235,7 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
   - events carry the correct fields.
   - **Acceptance:** `forge test` green. Commit `test(contracts): full coverage of rescue flow`.
 
-- [ ] **A3 · Claude · 40 min · ⛔A1** — `shared/`:
+- [x] **A3 · Claude · 40 min · ⛔A1** — `shared/`:
   - `blobId.ts`: `blobIdToBytes32(b64url)`, `bytes32ToBlobId(hex)`, `blobIdFromU256(decimal)`, tested against a real pair Cursor leaves in `config/blobid-sample.json` during C4. Until then, test with fixtures marked `todo`.
   - `abi.ts`: ABI exported from `contracts/out` (`build:abi` script).
   - `networks.ts`: Arc testnet chain for viem/wagmi (id 5042002; native currency USDC with 18 decimals; RPC from env) and Arc mainnet (5042).
@@ -495,6 +495,7 @@ never commit .env or print private keys, never upload copies of the mortal shard
 
 ### Blockers
 - (date/time · who · problem · chosen fallback)
+- Fri 12/11 · Claude · `pnpm` exits non-zero on `[ERR_PNPM_IGNORED_BUILDS] esbuild` (vitest dep), which breaks `pnpm exec/-r` runs. Cursor: add `onlyBuiltDependencies: [esbuild]` to `pnpm-workspace.yaml`. Meanwhile I call `node_modules` bins directly. Also: foundry v1.10.1 installed at `C:\Users\pc\foundry-bin` (add to PATH); Solidity deps via `contracts/install-deps.sh`.
 
 ---
 
