@@ -1,6 +1,7 @@
 /**
  * Fund the Sui/Walrus testnet wallet and, when the deployer holds USDC,
- * spread ERC-20 USDC plus native gas to the other Arc wallets.
+ * spread USDC to the other Arc wallets. On Arc, native gas and the USDC
+ * precompile are the same balance, so one transfer covers both.
  *
  * Prints public balances only.
  * Run: node --experimental-strip-types scripts/fund.ts
@@ -85,34 +86,52 @@ function arcBalances(env: Record<string, string>, addresses: Record<string, stri
   }
 }
 
+function usdcUnits(raw: string): bigint {
+  const head = raw.trim().split(/\s+/)[0] ?? "0";
+  return BigInt(head);
+}
+
 function distribute(env: Record<string, string>, addresses: Record<string, string>): void {
   const rpc = env.ARC_TESTNET_RPC;
   const usdc = env.USDC_ADDRESS;
   const pk = env.DEPLOYER_PRIVATE_KEY;
-  const five = "5000000"; // 5 USDC, 6 decimals
+  // On Arc the native gas token and the USDC precompile are one balance.
+  // A transfer() moves both; a separate --value send would spend it twice.
+  const target = 5_000_000n;
+  const enough = 2_000_000n;
+  const reserve = 2_000_000n;
+  let left = usdcUnits(
+    run("cast", ["call", usdc, "balanceOf(address)(uint256)", addresses.deployer, "--rpc-url", rpc]),
+  );
   for (const name of ["verifier", "patronA", "patronB", "rescuer"] as const) {
+    const held = usdcUnits(
+      run("cast", ["call", usdc, "balanceOf(address)(uint256)", addresses[name], "--rpc-url", rpc]),
+    );
+    if (held >= enough) {
+      console.log(`${name} already holds USDC; skip`);
+      continue;
+    }
+    const room = target > held ? target - held : 0n;
+    const affordable = left > reserve ? left - reserve : 0n;
+    const amount = room < affordable ? room : affordable;
+    if (amount < 1_000_000n) {
+      console.log(`deployer reserve reached; ${name} not topped up`);
+      continue;
+    }
     run("cast", [
       "send",
       usdc,
       "transfer(address,uint256)",
       addresses[name],
-      five,
+      amount.toString(),
       "--private-key",
       pk,
       "--rpc-url",
       rpc,
     ]);
-    run("cast", [
-      "send",
-      addresses[name],
-      "--value",
-      "0.05ether",
-      "--private-key",
-      pk,
-      "--rpc-url",
-      rpc,
-    ]);
-    console.log(`sent 5 USDC and gas to ${name}`);
+    left -= amount;
+    const whole = Number(amount) / 1_000_000;
+    console.log(`sent ${whole} USDC to ${name}`);
   }
 }
 
