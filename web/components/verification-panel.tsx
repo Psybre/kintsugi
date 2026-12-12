@@ -27,6 +27,8 @@ function ProofColumn({ title, checks }: { title: string; checks: VerificationChe
 }
 
 export function VerificationPanel({ report }: { report: VerificationReport }) {
+  const sameBlob = report.walrus[0];
+  const newStorage = report.walrus[1];
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -37,6 +39,17 @@ export function VerificationPanel({ report }: { report: VerificationReport }) {
         <span className={`rounded-full border px-3 py-1 text-[0.65rem] uppercase tracking-[0.16em] ${report.allOk ? "border-emerald-300/30 text-emerald-200" : "border-amber-300/30 text-amber-200"}`}>
           {report.allOk ? "All proofs verified" : "Proofs pending"}
         </span>
+      </div>
+      <div className="mb-5 grid gap-px border border-gold/15 bg-gold/15 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+        <div className="bg-ink p-4">
+          <span className="text-[0.62rem] uppercase tracking-[0.18em] text-parchment/35">Content identity</span>
+          <strong className="mt-2 block font-serif text-xl text-parchment">Same blob ID {sameBlob?.ok ? "✓" : "✗"}</strong>
+        </div>
+        <div className="flex items-center justify-center bg-ink px-4 font-serif text-2xl text-gold">→</div>
+        <div className="bg-ink p-4">
+          <span className="text-[0.62rem] uppercase tracking-[0.18em] text-parchment/35">Storage identity</span>
+          <strong className="mt-2 block font-serif text-xl text-parchment">Different object ID {newStorage?.ok ? "✓" : "✗"}</strong>
+        </div>
       </div>
       <div className="grid gap-px overflow-hidden border border-gold/15 bg-gold/15 md:grid-cols-3">
         <ProofColumn checks={report.walrus} title="Walrus" />

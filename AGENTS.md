@@ -325,7 +325,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
   - Legend.
   - Commit `feat(web): broken and gold seam states`.
 
-- [ ] **X5 · Codex · 45 min · ⛔X4, C5, A3** — Real data:
+- [x] **X5 · Codex · 45 min · ⛔X4, C5, A3** — Real data:
   - Read `config/fragments.testnet.json` through `@kintsugi/shared`.
   - Shard image from `NEXT_PUBLIC_WALRUS_AGGREGATOR/v1/blobs/<blobId>`.
   - State = aggregator HEAD + Blob object via Sui RPC (`end_epoch`) + `Mended` events from Arc via viem.
@@ -352,7 +352,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
   - Step-by-step progress, with names matching the pipeline: computing blob ID → same blob ID ✓ → Morse revision ✓ → certified ✓ → Arc payout ✓.
   - `FOREIGN_SHARD` error with the message "This shard belongs to another vessel" and a rejection animation.
   - Commit `feat(web): return shard flow`.
-- [ ] **X8 · Codex · 75 min · ⛔A3, X5** — `/verify/[id]` and the modal when clicking a seam (Part 2). It reads everything **from the browser**, not from the restorer:
+- [x] **X8 · Codex · 75 min · ⛔A3, X5** — `/verify/[id]` and the modal when clicking a seam (Part 2). It reads everything **from the browser**, not from the restorer:
   - **Walrus:** original vs restored blob ID (equal ✓), original vs new object ID (different ✓ "same content, new storage"), certified epoch, end epoch, links to the aggregator and Suiscan.
   - **Morse:** entry revisions, index of the new one, blob ref, author, rev 0 visible (use `@arcadiasystems/morse-sdk` in the browser; if it causes problems, the restorer exposes `/morse/entry/:id` as a read-only proxy and the UI says so).
   - **Arc:** `Mended` event (amount, rescuer, matching blobId ✓, tx) with an Arcscan link.
