@@ -3,10 +3,12 @@
  * the aggregator does not serve the blob, or the Blob object is
  * deleted, uncertified, or expired on chain.
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseManifest, type Fragment, type Manifest } from "../shared/src/manifest.ts";
+import { WALRUS_AGGREGATOR, type KintsugiNetwork } from "../shared/src/networks.ts";
 import { getBlobObject, getWalrusEpoch, SUI_GRAPHQL } from "../shared/src/verify/sui.ts";
 
 /** Same rule as deriveStatus in shared/src/verify/state.ts. */
@@ -41,9 +43,45 @@ export function loadEnv(): void {
   }
 }
 
-export function loadManifest(net = process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet"): Manifest {
+/** Walrus/Morse network. The un-suffixed KINTSUGI_NETWORK stays testnet for Arc. */
+export function storageNetwork(): KintsugiNetwork {
+  const raw = (process.env.STORAGE_NETWORK ?? process.env.KINTSUGI_NETWORK ?? "testnet").toLowerCase();
+  return raw === "mainnet" ? "mainnet" : "testnet";
+}
+
+export function loadManifest(net = storageNetwork()): Manifest {
   const path = resolve(root, "config", `fragments.${net}.json`);
   return parseManifest(JSON.parse(readFileSync(path, "utf8")));
+}
+
+function aggregatorFor(network: KintsugiNetwork): string {
+  if (network === "mainnet") {
+    return (process.env.WALRUS_AGGREGATOR_URL_MAINNET ?? WALRUS_AGGREGATOR.mainnet).replace(/\/+$/, "");
+  }
+  return (process.env.WALRUS_AGGREGATOR_URL ?? WALRUS_AGGREGATOR.testnet).replace(/\/+$/, "");
+}
+
+/** Blob object of the entry's public head. Falls back to undefined; callers use originalObjectId. */
+export function morseHeadObject(entryId: string | number, network: KintsugiNetwork): string | undefined {
+  const bin = process.env.MORSE_BIN || "morse";
+  try {
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) if (key.startsWith("MORSE_")) delete env[key];
+    const out = execFileSync(bin, ["--json", "--profile", network, "--network", network, "entry", "get", String(entryId)], {
+      encoding: "utf8",
+      env,
+      shell: process.platform === "win32",
+      windowsHide: true,
+    });
+    const start = out.indexOf("{");
+    const raw = JSON.parse(start >= 0 ? out.slice(start) : out) as { publicHead?: number; revisions?: { id?: number; blobRef?: { blobObjectId?: string } }[] };
+    const revs = raw.revisions ?? [];
+    const rev = revs.find((item) => Number(item.id) === Number(raw.publicHead)) ?? revs[revs.length - 1];
+    const id = rev?.blobRef?.blobObjectId;
+    return typeof id === "string" ? id : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface ShardStatus {
@@ -59,9 +97,8 @@ export interface ShardStatus {
   status: "ALIVE" | "BROKEN" | "RESTORED";
 }
 
-export async function shardStatus(fragment: Fragment, network: "testnet" | "mainnet"): Promise<ShardStatus> {
-  const aggregator = (process.env.WALRUS_AGGREGATOR_URL ?? process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "").replace(/\/+$/, "");
-  if (!aggregator) throw new Error("WALRUS_AGGREGATOR_URL is not set");
+export async function shardStatus(fragment: Fragment, network: KintsugiNetwork, objectId = fragment.originalObjectId): Promise<ShardStatus> {
+  const aggregator = aggregatorFor(network);
   const gql = SUI_GRAPHQL[network];
   let aggregatorStatus: number | "error" = "error";
   let served = false;
@@ -72,7 +109,7 @@ export async function shardStatus(fragment: Fragment, network: "testnet" | "main
   } catch {
     aggregatorStatus = "error";
   }
-  const obj = await getBlobObject(gql, fragment.originalObjectId).catch(() => undefined);
+  const obj = await getBlobObject(gql, objectId).catch(() => undefined);
   const epoch = obj?.walrusPackage ? await getWalrusEpoch(gql, obj.walrusPackage).catch(() => undefined) : undefined;
   const status = deriveStatus({
     aggregatorServes: served,
@@ -87,7 +124,7 @@ export async function shardStatus(fragment: Fragment, network: "testnet" | "main
     slug: fragment.slug,
     mortal: fragment.mortal,
     blobId: fragment.originalBlobId,
-    objectId: fragment.originalObjectId,
+    objectId,
     aggregatorStatus,
     objectExists: obj?.exists === true,
     endEpoch: obj?.endEpoch,

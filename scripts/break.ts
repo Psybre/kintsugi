@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { loadEnv, loadManifest, repoRoot, shardStatus } from "./fragment-status.ts";
+import { loadEnv, loadManifest, morseHeadObject, repoRoot, shardStatus, storageNetwork } from "./fragment-status.ts";
 
 function walrus(args: string[]): void {
   const bin = process.env.WALRUS_BIN || "walrus";
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
     return;
   }
   loadEnv();
-  const net = process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet";
+  const net = storageNetwork();
   const manifestPath = resolve(repoRoot(), "config", `fragments.${net}.json`);
   if (!existsSync(manifestPath)) {
     console.error(`no ${manifestPath}; break waits for the seed`);
@@ -47,16 +47,17 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const before = await shardStatus(fragment, net);
+  const objectId = morseHeadObject(fragment.entryId, net) ?? fragment.originalObjectId;
+  const before = await shardStatus(fragment, net, objectId);
   if (before.status === "BROKEN") {
-    console.log(`${fragment.slug} is already BROKEN (HEAD ${before.aggregatorStatus}, object ${before.objectExists ? "present" : "deleted"})`);
+    console.log(`${fragment.slug} is already BROKEN (HEAD ${before.aggregatorStatus}, object ${before.objectExists ? "present" : "deleted"} ${objectId})`);
     return;
   }
-  console.log(`deleting ${fragment.slug} object ${fragment.originalObjectId}`);
-  walrus(["delete", "--object-ids", fragment.originalObjectId, "--yes", "--no-status-check"]);
+  console.log(`deleting ${fragment.slug} object ${objectId} on ${net}`);
+  walrus(["--context", net, "delete", "--object-ids", objectId, "--yes", "--no-status-check"]);
   for (let attempt = 1; attempt <= 40; attempt++) {
     await sleep(15_000);
-    const row = await shardStatus(fragment, net);
+    const row = await shardStatus(fragment, net, objectId);
     console.log(`check ${attempt} ${row.status} HEAD ${row.aggregatorStatus} object ${row.objectExists ? "present" : "deleted"}`);
     if (row.status === "BROKEN") {
       console.log(`${fragment.slug} is BROKEN`);
