@@ -207,7 +207,7 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
   - Commit `chore: monorepo scaffold, git identity and hooks` and push.
   - **Acceptance:** `git log -1 --format='%an <%ae>%n%B'` shows only Psybre and no trailer.
 
-- [ ] **C1 · Cursor · 20 min · parallel with C0**
+- [x] **C1 · Cursor · 20 min · parallel with C0**
   Install and verify (`--version`), following each tool's official docs:
   - Foundry (`curl -L https://foundry.paradigm.xyz | bash && foundryup`).
   - Sui CLI (`suiup` or `brew install sui`; see docs.sui.io).
