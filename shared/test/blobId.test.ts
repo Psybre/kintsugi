@@ -48,11 +48,13 @@ describe("usdc formatting", () => {
 // Real pairs from Walrus testnet (T-ENDIAN resolved: the u256 is little-endian).
 describe("blob id codec (real pairs, locked byte order)", () => {
   const { pairs } = JSON.parse(readFileSync(resolve(__dirname, "fixtures/real-pairs.json"), "utf8"));
-  it.each(pairs)("u256 $u256 <-> $blobId", (p: any) => {
-    expect(blobIdFromU256(p.u256)).toBe(p.blobId);
-    expect(blobIdToU256(p.blobId).toString()).toBe(p.u256);
-    expect(bytes32ToBlobId(blobIdToBytes32(p.blobId))).toBe(p.blobId);
-  });
+  for (const p of pairs as { u256: string; blobId: string }[]) {
+    it(`u256 ${p.u256.slice(0, 8)}… <-> ${p.blobId}`, () => {
+      expect(blobIdFromU256(p.u256)).toBe(p.blobId);
+      expect(blobIdToU256(p.blobId).toString()).toBe(p.u256);
+      expect(bytes32ToBlobId(blobIdToBytes32(p.blobId))).toBe(p.blobId);
+    });
+  }
 });
 
 // Real pair written by Cursor in task C4 (T-ENDIAN): { blobId, u256, objectId }.
