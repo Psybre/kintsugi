@@ -1,12 +1,13 @@
 // Browser-safe live state for the vessel grid. Same rules as restorer/src/state.ts:
 // BROKEN = aggregator does not serve the blob OR the current Blob object is deleted/uncertified/expired.
-// Sui is read through GraphQL (public JSON-RPC is deprecated) and Arc logs in chunks from the deploy block.
+// Sui is read through GraphQL (public JSON-RPC is deprecated). After a restoration the current Blob object is the one
+// named by the newest Mended event, not the manifest's originalObjectId (deleted by the break).
 import { createPublicClient, http, parseAbiItem, type Hex } from "viem";
 import { kintsugiRescueAbi } from "../abi";
 import type { Fragment } from "../manifest";
 import { chainFor, type KintsugiNetwork } from "../networks";
 import type { FragmentState } from "../types";
-import { getLogsChunked } from "./logs";
+import { findLatestLog, withRetry } from "./logs";
 import { getBlobObject, getWalrusEpoch, SUI_GRAPHQL } from "./sui";
 
 export interface StateContext {
@@ -45,36 +46,51 @@ export function deriveStatus(p: {
 export async function readFragmentStates(fragments: Fragment[], ctx: StateContext): Promise<FragmentState[]> {
   const gqlUrl = ctx.suiGraphql ?? SUI_GRAPHQL[ctx.storageNetwork ?? ctx.network];
   const pub = createPublicClient({ chain: chainFor(ctx.network), transport: http(ctx.arcRpc) });
+  const rescue = ctx.rescueAddress;
 
-  // One chunked log scan for all fragments: latest Mended per fragment gives the current Blob object.
-  const latestObject = new Map<number, string>();
-  if (ctx.rescueAddress && ctx.fromBlock !== undefined) {
-    const logs = await getLogsChunked(pub, { address: ctx.rescueAddress, event: mendedEvent, fromBlock: ctx.fromBlock }).catch(
-      () => [],
-    );
-    for (const l of logs as any[]) latestObject.set(Number(l.args.fragmentId), l.args.suiObjectId as string);
+  // Arc, one fragment at a time (the public RPC answers 429 to bursts). The newest Mended event names the
+  // current Blob object; it is looked up from the chain tip backwards, only when the shard was restored
+  // (or when restorations() could not be read). An unreadable log is "unknown", never "no restoration".
+  const arc: { chain?: Awaited<ReturnType<typeof readPool>>; mended?: any; mendedUnknown: boolean }[] = [];
+  for (const f of fragments) {
+    const chain = rescue ? await readPool(pub, rescue, f.id).catch(() => undefined) : undefined;
+    let mended: any;
+    let mendedUnknown = false;
+    if (rescue && ctx.fromBlock !== undefined && (!chain || chain.restorations > 0n)) {
+      try {
+        mended = await findLatestLog(pub as any, { address: rescue, event: mendedEvent, args: { fragmentId: BigInt(f.id) }, fromBlock: ctx.fromBlock });
+      } catch {
+        mendedUnknown = true;
+      }
+    }
+    arc.push({ chain, mended, mendedUnknown });
   }
 
-  const first = fragments[0] ? await getBlobObject(gqlUrl, fragments[0].originalObjectId, ctx.signal).catch(() => undefined) : undefined;
-  const epoch = first?.walrusPackage
-    ? await getWalrusEpoch(gqlUrl, first.walrusPackage, ctx.signal).catch(() => undefined)
-    : undefined;
+  const objects = await Promise.all(
+    fragments.map((f, i) => {
+      const a = arc[i]!;
+      const restored = (a.chain?.restorations ?? 0n) > 0n || !!a.mended;
+      // Restored but the Mended log is unreadable: the original object is gone by design, so do not judge by it.
+      if (restored && !a.mended && a.mendedUnknown) return Promise.resolve(undefined);
+      const objectId = (a.mended?.args.suiObjectId as string | undefined) ?? f.originalObjectId;
+      return getBlobObject(gqlUrl, objectId, ctx.signal).catch(() => undefined);
+    }),
+  );
+  const pkg = objects.find((o) => o?.walrusPackage)?.walrusPackage;
+  const epoch = pkg ? await getWalrusEpoch(gqlUrl, pkg, ctx.signal).catch(() => undefined) : undefined;
 
   return Promise.all(
-    fragments.map(async (f): Promise<FragmentState> => {
-      const objectId = latestObject.get(f.id) ?? f.originalObjectId;
-      const [served, obj, chain] = await Promise.all([
-        fetch(`${ctx.aggregatorUrl.replace(/\/+$/, "")}/v1/blobs/${f.originalBlobId}`, {
-          method: "HEAD",
-          cache: "no-store",
-          signal: ctx.signal,
-        })
-          .then((r) => r.ok)
-          .catch(() => false),
-        getBlobObject(gqlUrl, objectId, ctx.signal).catch(() => undefined),
-        ctx.rescueAddress ? readPool(pub, ctx.rescueAddress, f.id).catch(() => undefined) : Promise.resolve(undefined),
-      ]);
-      const restorations = Number(chain?.restorations ?? 0n);
+    fragments.map(async (f, i): Promise<FragmentState> => {
+      const { chain, mended } = arc[i]!;
+      const obj = objects[i];
+      const served = await fetch(`${ctx.aggregatorUrl.replace(/\/+$/, "")}/v1/blobs/${f.originalBlobId}`, {
+        method: "HEAD",
+        cache: "no-store",
+        signal: ctx.signal,
+      })
+        .then((r) => r.ok)
+        .catch(() => false);
+      const restorations = chain ? Number(chain.restorations) : mended ? Number(mended.args.cycle ?? 1n) : 0;
       return {
         id: f.id,
         slug: f.slug,
@@ -101,11 +117,9 @@ export async function readFragmentStates(fragments: Fragment[], ctx: StateContex
 
 async function readPool(pub: any, address: Hex, id: number) {
   const args = [BigInt(id)] as const;
-  const [pool, patrons, restorations] = await Promise.all([
-    pub.readContract({ address, abi: kintsugiRescueAbi, functionName: "pool", args }) as Promise<bigint>,
-    pub.readContract({ address, abi: kintsugiRescueAbi, functionName: "patronCount", args }) as Promise<bigint>,
-    pub.readContract({ address, abi: kintsugiRescueAbi, functionName: "restorations", args }) as Promise<bigint>,
-  ]);
+  const read = (functionName: "pool" | "patronCount" | "restorations") =>
+    withRetry(() => pub.readContract({ address, abi: kintsugiRescueAbi, functionName, args }) as Promise<bigint>, 3);
+  const [pool, patrons, restorations] = [await read("pool"), await read("patronCount"), await read("restorations")];
   return { pool, patrons, restorations };
 }
 

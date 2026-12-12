@@ -79,7 +79,13 @@ export type RestoreResponse = RestoreResult | RestoreError;
 
 export interface VerificationCheck {
   label: string;
+  /** True only when the check passed. An unavailable check is not ok. */
   ok: boolean;
+  /**
+   * "unavailable": the source could not be read (no Morse reader in production, RPC rate limit…).
+   * Render it as "not available", not as a failure. Unavailable Morse checks do not affect allOk.
+   */
+  status?: "ok" | "fail" | "unavailable";
   detail?: string;
   href?: string;
 }
