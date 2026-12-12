@@ -5,14 +5,16 @@ import {Script, console2} from "forge-std/Script.sol";
 import {stdJson} from "forge-std/StdJson.sol";
 import {KintsugiRescue} from "../src/KintsugiRescue.sol";
 
-/// Registers every fragment of config/fragments.<NETWORK>.json (default: testnet).
+/// Registers every fragment of config/fragments.<FRAGMENTS_NETWORK>.json on the contract at RESCUE_CONTRACT_ADDRESS.
+/// FRAGMENTS_NETWORK (storage side) defaults to KINTSUGI_NETWORK, then testnet. The chain is whatever --rpc-url points at,
+/// so mainnet-stored shards can be registered on the Arc testnet contract.
 /// Env: DEPLOYER_PRIVATE_KEY, RESCUE_CONTRACT_ADDRESS, optional KINTSUGI_NETWORK,
 /// optional FRAGMENT_IDS="7" or "7,8" to register only those (mainnet registers a single shard).
 contract Register is Script {
     using stdJson for string;
 
     function run() external {
-        string memory net = vm.envOr("KINTSUGI_NETWORK", string("testnet"));
+        string memory net = vm.envOr("FRAGMENTS_NETWORK", vm.envOr("KINTSUGI_NETWORK", string("testnet")));
         string memory json = vm.readFile(string.concat(vm.projectRoot(), "/../config/fragments.", net, ".json"));
         KintsugiRescue rescue = KintsugiRescue(vm.envAddress("RESCUE_CONTRACT_ADDRESS"));
         uint256 pk = vm.envUint("DEPLOYER_PRIVATE_KEY");
