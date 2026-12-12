@@ -17,7 +17,8 @@ interface FragmentPolygon {
 }
 
 interface FragmentView extends FragmentPolygon {
-  status: FragmentStatus | "Checking";
+  published: boolean;
+  status: FragmentStatus | "Checking" | "Unpublished";
   breakReason?: "EXPIRED" | "RELEASED";
   endEpoch?: number;
   pool: string;
@@ -25,33 +26,39 @@ interface FragmentView extends FragmentPolygon {
   originalBlobId: string;
 }
 
-const baseFragments = manifest.fragments.flatMap((record): FragmentView[] => {
-  const fragment = (polygonData.fragments as unknown as FragmentPolygon[]).find(({ id }) => id === record.id);
-  if (!fragment) return [];
-  return [{
-    ...fragment,
-    status: !usingMockManifest ? "Checking" : fragment.id === 3 || fragment.id === 5 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
-    breakReason: usingMockManifest && fragment.id === 3 ? "EXPIRED" : usingMockManifest && fragment.id === 5 ? "RELEASED" : undefined,
-    endEpoch: record.endEpoch,
-    pool: usingMockManifest && fragment.id === 7 ? "3.00" : "0.00",
-    patrons: usingMockManifest && fragment.id === 7 ? 2 : 0,
-    originalBlobId: record.originalBlobId,
-  }];
-});
+const manifestById = new Map(manifest.fragments.map((record) => [record.id, record]));
+
+const baseFragments: FragmentView[] = (polygonData.fragments as unknown as FragmentPolygon[])
+  .slice()
+  .sort((a, b) => a.id - b.id)
+  .map((fragment) => {
+    const record = manifestById.get(fragment.id);
+    if (!record) {
+      return {
+        ...fragment,
+        published: false,
+        status: "Unpublished",
+        pool: "0.00",
+        patrons: 0,
+        originalBlobId: "",
+      };
+    }
+    return {
+      ...fragment,
+      published: true,
+      status: !usingMockManifest ? "Checking" : fragment.id === 7 ? "RESTORED" : "ALIVE",
+      endEpoch: record.endEpoch,
+      pool: usingMockManifest && fragment.id === 7 ? "3.00" : "0.00",
+      patrons: usingMockManifest && fragment.id === 7 ? 2 : 0,
+      originalBlobId: record.originalBlobId,
+    };
+  });
 
 function points(polygon: [number, number][]): string {
   return polygon.map(([x, y]) => `${x},${y}`).join(" ");
 }
 
-function artworkViewBox(fragments: FragmentPolygon[]): string {
-  const [piece] = fragments;
-  if (fragments.length !== 1 || !piece) {
-    return `0 0 ${polygonData.canvas.width} ${polygonData.canvas.height}`;
-  }
-  const { x, y, w, h } = piece.bbox;
-  const margin = Math.max(w, h) * 0.12;
-  return `${x - margin} ${y - margin} ${w + 2 * margin} ${h + 2 * margin}`;
-}
+const artworkFrame = `0 0 ${polygonData.canvas.width} ${polygonData.canvas.height}`;
 
 function seamWidth(pool: string): number {
   return 3 + Math.log2(Number(pool) + 1) * 4;
@@ -101,14 +108,21 @@ export function Vessel() {
 
   if (!selected) return <p>No artwork fragments are available.</p>;
 
+  const stored = fragments.filter((fragment) => fragment.published).length;
+
   return (
     <section className="gallery-room" aria-labelledby="artwork-title">
+      <ol className="gallery-premise">
+        <li><span>01</span>A shard dies when its Walrus lease ends.</li>
+        <li><span>02</span>Someone who kept the exact copy can bring it back.</li>
+        <li><span>03</span>Arc pays in USDC only if those bytes match.</li>
+      </ol>
       <figure className="gallery-object">
         <div className="gallery-stage">
           <svg
-            aria-label={`Kintsugi vessel showing ${fragments.length} interactive shards`}
+            aria-label="Kintsugi vessel. Shard 07 is stored. The other eleven pieces are drawn and not yet on Walrus."
             className="gallery-art"
-            viewBox={artworkViewBox(fragments)}
+            viewBox={artworkFrame}
           >
             <defs>
               <filter id="seam-grain">
@@ -143,7 +157,7 @@ export function Vessel() {
                   }
                 }}
               >
-                {fragment.status !== "BROKEN" ? (
+                {fragment.published && fragment.status !== "BROKEN" ? (
                   <image
                     className="gallery-ceramic"
                     clipPath={`url(#shard-clip-${fragment.id})`}
@@ -158,7 +172,7 @@ export function Vessel() {
                     y={fragment.bbox.y}
                   />
                 ) : (
-                  <polygon className="gallery-void" points={points(fragment.polygon)} />
+                  <polygon className={fragment.published ? "gallery-void" : "gallery-absent"} points={points(fragment.polygon)} />
                 )}
                 <polygon
                   className="gallery-hit"
@@ -189,7 +203,7 @@ export function Vessel() {
             <div className="gallery-note">
               <span className="text-gold">Shard {String(hovered.id).padStart(2, "0")}</span>
               <span className="mx-2 text-parchment/25">·</span>
-              <span className="text-parchment/65">{hovered.breakReason ?? (hovered.endEpoch === undefined ? hovered.status : `ends at epoch ${hovered.endEpoch}`)}</span>
+              <span className="text-parchment/65">{hovered.published ? (hovered.breakReason ?? (hovered.endEpoch === undefined ? hovered.status : `ends at epoch ${hovered.endEpoch}`)) : "Not stored on Walrus"}</span>
             </div>
           ) : null}
         </div>
@@ -202,7 +216,7 @@ export function Vessel() {
       <aside className="gallery-record" aria-label="Shard details">
         {manifest.network === "mainnet" ? (
           <p className="gallery-provenance">
-            Live demo · {fragments.length} of 12 shards on Walrus mainnet · Rewards on Arc testnet
+            Shard {String(fragments.find((fragment) => fragment.published)?.id ?? 7).padStart(2, "0")} is on Walrus mainnet. The other {12 - stored} are drawn here and were not stored. Rewards are on Arc testnet.
           </p>
         ) : null}
         <div className="flex items-start justify-between gap-4">
@@ -210,24 +224,30 @@ export function Vessel() {
             <h2 className="font-serif text-3xl text-parchment">Shard {String(selected.id).padStart(2, "0")}</h2>
           </div>
           <span className="room-label" data-restored={selected.status === "RESTORED"}>
-            {selected.status === "BROKEN" ? selected.breakReason : selected.status}
+            {selected.published ? (selected.status === "BROKEN" ? selected.breakReason : selected.status) : "Not stored"}
           </span>
         </div>
-        <dl className="mt-3 divide-y divide-parchment/10 text-sm">
-          <div className="flex justify-between py-4"><dt className="text-parchment/45">Death epoch</dt><dd>{selected.endEpoch ?? "—"}</dd></div>
-          <div className="flex justify-between py-4"><dt className="text-parchment/45">Rescue pool</dt><dd>{selected.pool} USDC</dd></div>
-          <div className="flex justify-between py-4"><dt className="text-parchment/45">Patrons</dt><dd>{selected.patrons}</dd></div>
-        </dl>
+        {selected.published ? (
+          <dl className="mt-3 divide-y divide-parchment/10 text-sm">
+            <div className="flex justify-between py-4"><dt className="text-parchment/45">Death epoch</dt><dd>{selected.endEpoch ?? "—"}</dd></div>
+            <div className="flex justify-between py-4"><dt className="text-parchment/45">Rescue pool</dt><dd>{selected.pool} USDC</dd></div>
+            <div className="flex justify-between py-4"><dt className="text-parchment/45">Patrons</dt><dd>{selected.patrons}</dd></div>
+          </dl>
+        ) : (
+          <p className="gallery-provenance">This piece is part of the drawing. It has not been uploaded to Walrus.</p>
+        )}
         <button className="gallery-refresh" disabled={refreshing || usingMockManifest} onClick={() => void loadLiveState(true)} type="button">
           {usingMockManifest ? "Preview data" : refreshing ? "Refreshing…" : "Refresh network state"}
         </button>
-        <Link
-          className="room-link"
-          href={`/fragment/${selected.id}`}
-        >
-          Open shard
-        </Link>
-        {selected.status === "RESTORED" ? (
+        {selected.published ? (
+          <Link
+            className="room-link"
+            href={`/fragment/${selected.id}`}
+          >
+            Open shard
+          </Link>
+        ) : null}
+        {selected.published && selected.status === "RESTORED" ? (
           <button
             className="room-link room-link-gold"
             onClick={() => setVerificationOpen(true)}

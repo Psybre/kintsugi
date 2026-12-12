@@ -88,6 +88,32 @@ a { text-underline-offset: 4px; }
   padding-block: 1rem clamp(3rem, 7vw, 6rem);
 }
 
+.gallery-premise {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0 1.1rem;
+  border-bottom: 1px solid var(--rule);
+  list-style: none;
+}
+
+.gallery-premise li {
+  max-width: 28ch;
+  color: var(--bone);
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.gallery-premise span {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--metal);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+}
+
 .gallery-object { display: contents; }
 
 .gallery-stage {
@@ -96,7 +122,7 @@ a { text-underline-offset: 4px; }
   display: grid;
   place-items: center;
   min-width: 0;
-  height: clamp(19rem, 56svh, 38rem);
+  height: clamp(22rem, 64svh, 44rem);
 }
 
 .gallery-art {
@@ -112,6 +138,12 @@ a { text-underline-offset: 4px; }
 .gallery-hit { fill: transparent; stroke: transparent; stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .gallery-ceramic { filter: grayscale(1) sepia(0.31) brightness(1.21); }
 .gallery-void { fill: #110b09; stroke: #362a22; }
+.gallery-absent {
+  fill: #0c0908;
+  stroke: rgb(234 223 200 / 42%);
+  stroke-width: 1.4px;
+  vector-effect: non-scaling-stroke;
+}
 
 .gallery-note {
   position: absolute;
@@ -235,8 +267,8 @@ a { text-underline-offset: 4px; }
 @media (max-width: 640px) {
   .room-header { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
   .wallet-label { max-width: min(51vw, 12rem); }
-  .gallery-room, .proof-columns, .fragment-record { grid-template-columns: minmax(0, 1fr); }
-  .gallery-stage { height: clamp(15rem, 42svh, 24rem); }
+  .gallery-room, .proof-columns, .fragment-record, .gallery-premise { grid-template-columns: minmax(0, 1fr); }
+  .gallery-stage { height: clamp(18rem, 52svh, 28rem); }
   .gallery-record { margin-top: 2rem; }
   .gallery-caption { padding-top: 1rem; }
   .proof-columns { gap: 2rem; }
