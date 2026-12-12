@@ -47,34 +47,38 @@ export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   if (!fragment) {
-    return <section className="lacquer-panel max-w-xl rounded-sm p-8 text-red-200">Unknown shard.</section>;
+    return <section className="text-parchment/70">Unknown shard.</section>;
   }
 
   const brokenLabel = state?.status === "BROKEN" ? (state.mortal ? "Expired" : "Released") : state?.status ?? "Checking";
   const downloadUrl = usingMockManifest ? `/art/shards/${fragment.slug}.png` : blobUrl(fragment.originalBlobId);
 
   return (
-    <section className="lacquer-panel max-w-xl rounded-sm p-8">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm uppercase tracking-[0.2em] text-gold">State · {brokenLabel}</p>
-        <button className="text-[0.65rem] uppercase tracking-[0.16em] text-parchment/40 hover:text-gold disabled:opacity-40" disabled={refreshing || usingMockManifest} onClick={() => void refresh(true)} type="button">
-          {usingMockManifest ? "Preview data" : refreshing ? "Refreshing…" : "Refresh"}
-        </button>
+    <section className="fragment-record">
+      <div>
+        <div className="flex items-center justify-between gap-4">
+          <p className="room-label" data-restored={state?.status === "RESTORED"}>State · {brokenLabel}</p>
+          <button className="text-[0.65rem] uppercase tracking-[0.16em] text-parchment/40 hover:text-gold disabled:opacity-40" disabled={refreshing || usingMockManifest} onClick={() => void refresh(true)} type="button">
+            {usingMockManifest ? "Preview data" : refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
+        <dl className="mt-6 divide-y divide-parchment/10 text-sm">
+          <div className="flex justify-between py-3"><dt className="text-parchment/40">End epoch</dt><dd>{state?.endEpoch ?? "—"}</dd></div>
+          <div className="flex justify-between py-3"><dt className="text-parchment/40">Rescue pool</dt><dd>{state ? `${formatUsdc(BigInt(state.pool))} USDC` : "—"}</dd></div>
+          <div className="flex justify-between py-3"><dt className="text-parchment/40">Patrons</dt><dd>{state?.patrons ?? "—"}</dd></div>
+          <div className="flex justify-between py-3"><dt className="text-parchment/40">Restorations</dt><dd>{state?.restorations ?? "—"}</dd></div>
+        </dl>
+        {state && state.status !== "BROKEN" ? (
+          <a className="room-link mt-6" download={`${fragment.slug}.png`} href={downloadUrl}>
+            Take a piece home
+          </a>
+        ) : null}
+        {error ? <p className="mt-4 text-xs text-parchment/70">{error}</p> : null}
       </div>
-      <dl className="mt-6 divide-y divide-parchment/10 text-sm">
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">End epoch</dt><dd>{state?.endEpoch ?? "—"}</dd></div>
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">Rescue pool</dt><dd>{state ? `${formatUsdc(BigInt(state.pool))} USDC` : "—"}</dd></div>
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">Patrons</dt><dd>{state?.patrons ?? "—"}</dd></div>
-        <div className="flex justify-between py-3"><dt className="text-parchment/40">Restorations</dt><dd>{state?.restorations ?? "—"}</dd></div>
-      </dl>
-      {state && state.status !== "BROKEN" ? (
-        <a className="mt-6 flex w-full items-center justify-center border border-parchment/15 px-4 py-3 text-xs uppercase tracking-[0.18em] text-parchment/60 transition hover:border-gold hover:text-gold" download={`${fragment.slug}.png`} href={downloadUrl}>
-          Take a piece home
-        </a>
-      ) : null}
-      <div className="mt-8"><SponsorForm fragmentId={fragmentId} onFunded={() => void refresh(true)} /></div>
-      <ReturnShard broken={state?.status === "BROKEN"} fragmentId={fragmentId} />
-      {error ? <p className="mt-4 text-xs text-red-200">{error}</p> : null}
+      <div>
+        <SponsorForm fragmentId={fragmentId} onFunded={() => void refresh(true)} />
+        <ReturnShard broken={state?.status === "BROKEN"} fragmentId={fragmentId} />
+      </div>
     </section>
   );
 }

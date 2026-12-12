@@ -82,11 +82,11 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
   }
 
   return (
-    <section className="border-t border-parchment/10 pt-6">
-      <label className="text-xs uppercase tracking-[0.18em] text-parchment/50" htmlFor="sponsor-amount">Rescue pledge</label>
-      <div className="mt-3 flex border border-parchment/15 bg-black/20 focus-within:border-gold/50">
+    <section>
+      <label className="room-label" htmlFor="sponsor-amount">Rescue pledge</label>
+      <div className="mt-3 flex border-b border-parchment/25 focus-within:border-gold/70">
         <input
-          className="min-w-0 flex-1 bg-transparent px-4 py-3 font-mono text-parchment outline-none"
+          className="min-w-0 flex-1 bg-transparent py-2 font-serif text-3xl text-parchment outline-none"
           id="sponsor-amount"
           inputMode="decimal"
           onChange={(event) => setAmount(event.target.value)}
@@ -97,7 +97,7 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
       {!isConnected ? <p className="mt-3 text-xs text-parchment/45">Connect a wallet to sponsor this shard.</p> : null}
       {isConnected && !onArc ? (
         <button
-          className="mt-4 w-full border border-gold/45 px-4 py-3 text-xs uppercase tracking-[0.2em] text-gold transition hover:bg-gold hover:text-lacquer"
+          className="room-link room-link-gold mt-4"
           onClick={() => void switchChainAsync({ chainId: arcTestnet.id })}
           type="button"
         >
@@ -105,7 +105,7 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
         </button>
       ) : (
         <button
-          className="mt-4 w-full bg-gold px-4 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-lacquer transition hover:bg-[#e3c75f] disabled:cursor-not-allowed disabled:opacity-40"
+          className="room-link room-link-gold mt-4 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!isConnected || lowGasBalance || phase === "approving" || phase === "funding"}
           onClick={() => void sponsor()}
           type="button"
@@ -113,19 +113,19 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
           {phase === "approving" ? "Approving USDC…" : phase === "funding" ? "Confirming pledge…" : "Sponsor shard"}
         </button>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-        <div className="border border-parchment/10 p-3"><span className="block text-parchment/35">Pool</span><strong className="mt-1 block font-mono text-parchment">{pool.data === undefined ? "—" : `${formatUnits(pool.data, 6)} USDC`}</strong></div>
-        <div className="border border-parchment/10 p-3"><span className="block text-parchment/35">Patrons</span><strong className="mt-1 block font-mono text-parchment">{patrons.data === undefined ? "—" : patrons.data.toString()}</strong></div>
+      <div className="mt-5 flex gap-8 border-t border-parchment/15 pt-3 text-xs">
+        <div><span className="block text-parchment/60">Pool</span><strong className="mt-1 block font-normal tabular-nums">{pool.data === undefined ? "—" : `${formatUnits(pool.data, 6)} USDC`}</strong></div>
+        <div><span className="block text-parchment/60">Patrons</span><strong className="mt-1 block font-normal tabular-nums">{patrons.data === undefined ? "—" : patrons.data.toString()}</strong></div>
       </div>
       {lowGasBalance ? (
-        <p className="mt-3 text-xs leading-5 text-amber-200/80">Arc uses the same USDC balance for the pledge and gas. Keep at least 0.02 USDC beyond the pledge amount.</p>
+        <p className="mt-3 text-xs leading-5 text-parchment/70">Arc uses the same USDC balance for the pledge and gas. Keep at least 0.02 USDC beyond the pledge amount.</p>
       ) : null}
       {phase === "done" && txHash ? (
-        <p className="mt-3 text-xs text-emerald-200">
+        <p className="mt-3 text-xs text-gold">
           Pledge confirmed. <a className="underline" href={`${arcTestnet.blockExplorers.default.url}/tx/${txHash}`} rel="noreferrer" target="_blank">View on Arcscan</a>
         </p>
       ) : null}
-      {phase === "error" ? <p className="mt-3 break-words text-xs text-red-200">{message}</p> : null}
+      {phase === "error" ? <p className="mt-3 break-words text-xs text-parchment/75">{message}</p> : null}
     </section>
   );
 }

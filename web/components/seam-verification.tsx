@@ -53,8 +53,8 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
   return (
     <div>
       {loading ? <p className="mb-4 text-xs uppercase tracking-[0.16em] text-gold">Reading public proofs…</p> : null}
-      {usingMockManifest ? <p className="mb-4 text-xs text-amber-200/70">Preview data · switches automatically after the testnet seed.</p> : null}
-      {error ? <p className="mb-4 border border-red-300/20 bg-red-300/5 p-3 text-sm text-red-200">{error}</p> : null}
+      {usingMockManifest ? <p className="mb-4 text-xs text-parchment/65">Preview data · switches automatically after the testnet seed.</p> : null}
+      {error ? <p className="mb-4 border-l border-parchment/20 pl-3 text-sm text-parchment/75">{error}</p> : null}
       {!usingMockManifest ? <p className="mb-4 text-xs text-parchment/55">Morse revision checks use the verifier’s read-only proxy when available.</p> : null}
       {report?.fragmentId === fragmentId ? <VerificationPanel report={report} /> : null}
     </div>

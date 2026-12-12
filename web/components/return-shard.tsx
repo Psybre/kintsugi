@@ -62,7 +62,7 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
   }
 
   return (
-    <section className={`mt-8 border-t border-parchment/10 pt-6 ${rejected ? "animate-[reject_300ms_ease-in-out_2]" : ""}`}>
+    <section className="mt-8 border-t border-parchment/10 pt-6">
       <p className="text-xs uppercase tracking-[0.18em] text-gold">Return shard</p>
       <p className="mt-2 text-sm leading-6 text-parchment/50">Sign as the rescuer, then return the exact bytes you kept.</p>
       <label className="mt-4 block cursor-pointer border border-dashed border-parchment/20 p-4 text-center text-xs text-parchment/55 transition hover:border-gold/45 hover:text-gold">
@@ -74,7 +74,7 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
           const done = completed.includes(step.key);
           const active = activeStep === step.key;
           return (
-            <li className={`flex items-center gap-3 text-xs ${done ? "text-emerald-200" : active ? "text-gold" : "text-parchment/30"}`} key={step.key}>
+            <li className={`flex items-center gap-3 text-xs ${done || active ? "text-gold" : "text-parchment/55"}`} key={step.key}>
               <span className="w-4 text-center">{done ? "✓" : active ? "◌" : "·"}</span>{step.label}
             </li>
           );
@@ -88,7 +88,7 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
       >
         {!isConnected ? "Connect wallet to return" : activeStep ? "Restoring…" : "Sign and return shard"}
       </button>
-      {error ? <p className={`mt-4 text-sm ${rejected ? "text-red-300" : "text-amber-200"}`}>{error}</p> : null}
+      {error ? <p className={`mt-4 text-sm ${rejected ? "border-l border-gold/60 pl-3" : "text-parchment/70"}`}>{error}</p> : null}
       <p className="mt-4 text-[0.68rem] leading-5 text-parchment/35">Restoration runs from the local verifier. The public artwork remains independently verifiable.</p>
     </section>
   );
