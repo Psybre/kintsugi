@@ -518,13 +518,15 @@ never commit .env or print private keys, never upload copies of the mortal shard
 - `MORSE_PUBLICATION` and `MORSE_COLLECTION_SHARDS` stay empty until the seed creates the publication. The committed `morse.ts` calls `entry get <entryId>` and relies on the active publication (`-P` / `-C` default). Morse is on PATH at `C:/nvm/nodejs/morse.ps1`.
 
 ### Seed (Cursor)
-- Seed time:  · Walrus epoch at seed:  · Publication:  · Manifest entry ID:
+- Testnet seed: not run. Walrus testnet epoch 609 is still changing.
+- Mainnet seed time: Sat 12/12 12:53 CR · Walrus epoch at seed: 45 · Publication: `kintsugi-psybre-main` `0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e` · Manifest entry ID: not uploaded
+- Shard stored: `shard-07` only, Morse entry 0, revision 0, blob `aDIt_lAeQMZlFyPEVkwAaM-qk74ycmsMILiGZG5zwyg`, object `0x7402604759468c64bd86ed834bac60b0974e2739376a10723ea856abf2696f12`, `--epochs 2`, certified epoch 45, end epoch 47. Aggregator returns 200. Deletable. A canary stored first and certified (blob `_dspD4y0cO5JArk6gPO-WKAJ-siJ306V_juGrKtI4mg`).
 
 ### Saturday healthcheck (Cursor, 08:00)
 - Dead mortal shards:  · Next epoch change:
 
 ### Esteban's decisions
-- ARC_MAINNET:  · WALRUS_MAINNET:
+- ARC_MAINNET:  · WALRUS_MAINNET: yes (Sat 12/12, Esteban funded the Sui address and said to proceed. Arc mainnet was not funded and was not deployed.)
 
 ### Blockers
 - (date/time · who · problem · chosen fallback)
@@ -541,6 +543,7 @@ never commit .env or print private keys, never upload copies of the mortal shard
 - Sat 12/12 09:58 CR · Claude · **Walrus testnet still hung at 10:00 CR.** On-chain (Sui GraphQL): last `EpochChangeDone` = 608; `EpochChangeStart` 609 at 2026-12-11 22:57 UTC and nothing since (~17 h). The overnight canary loop logged 15 more failures (epoch 609, change in progress) and then died at 03:22 CR. **Avast HTTPS scanning is back on** (TLS issuer `Avast Web/Mail Shield Root`), so `walrus` can't even reach the network from this PC until it's disabled again. Decision for Esteban: Walrus mainnet (~2 SUI + ~1 WAL) or keep waiting.
 - Fri 12/12 00:10 CR · Cursor · `scripts/seed.ts` and `scripts/register.ts` are written and not run. `seed.ts --check` hashes the twelve PNGs against the frozen list and computes blob IDs locally. A full run refuses to start if `config/fragments.testnet.json` exists and will not upload a shard already recorded in `demo/seed-progress.json`. Registration reuses `contracts/script/Register.s.sol` and refuses mainnet. C10 is Sat 20:05 CR. `pnpm-workspace.yaml` now lists `onlyBuiltDependencies: [esbuild]` alongside `allowBuilds.esbuild: true`.
 - Sat 12/12 10:43 CR · Cursor · TLS issuer Let's Encrypt CN=YR1 (not Avast). currentEpoch 609, in progress yes. Last EpochChangeDone 608 at 2026-12-10 22:57:01 UTC; last EpochChangeStart 609 at 2026-12-11 22:57:07 UTC. Direct canary store did not certify: blob id `_dspD4y0cO5JArk6gPO-WKAJ-siJ306V_juGrKtI4mg`, nodes return NOT_REGISTERED, plus DNS "Host desconocido" and connection refused on some nodes. Upload relay `https://upload-relay.testnet.walrus.space` failed: `error decoding response body: expected value at line 2 column 1`. No seed, no mainnet.
+- Sat 12/12 12:53 CR · Cursor · Walrus mainnet store works. Swapped 0.08 SUI for 2.428 WAL on the project address, then certified a canary and published `shard-07` on Morse mainnet (publication `0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e`, entry 0, blob `aDIt_lAeQMZlFyPEVkwAaM-qk74ycmsMILiGZG5zwyg`, object `0x7402604759468c64bd86ed834bac60b0974e2739376a10723ea856abf2696f12`, end epoch 47). Aggregator 200. Shard was not deleted. Arc mainnet was not touched. Testnet profile remains the Morse default.
 
 ---
 
