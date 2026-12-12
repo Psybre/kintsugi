@@ -35,10 +35,21 @@ export async function blobStatus(blobId: string): Promise<BlobStatus> {
   try {
     out = await run("walrus", bin(), [...cfg(), "blob-status", "--blob-id", blobId, "--json"]);
   } catch (e) {
-    if (e instanceof CliError && e.kind === "EXIT") return { raw: e.stderr, state: "nonexistent", certified: false };
+    // Only a "does not exist" answer means nonexistent. Transport errors (RPC overload, TLS interception…)
+    // are unknown and must throw: reading them as "deleted" would make a live shard look broken.
+    if (e instanceof CliError && e.kind === "EXIT" && /nonexistent|does not exist|not found|not registered/i.test(e.stderr ?? ""))
+      return { raw: e.stderr, state: "nonexistent", certified: false };
     throw e;
   }
-  const raw = J(out);
+  return parseBlobStatus(J(out));
+}
+
+/**
+ * walrus 1.62 `blob-status --json` carries no end epoch for deletable blobs:
+ * `{"status":{"deletable":{"initialCertifiedEpoch":45,"deletableCounts":{…}}}}`. endEpoch is then undefined;
+ * read the end epoch from the Blob object (storage.end_epoch) instead.
+ */
+export function parseBlobStatus(raw: unknown): BlobStatus {
   const s = JSON.stringify(raw).toLowerCase();
   const state: BlobStatus["state"] = s.includes("nonexistent")
     ? "nonexistent"

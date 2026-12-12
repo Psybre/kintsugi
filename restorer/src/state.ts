@@ -8,7 +8,8 @@ export async function fragmentState(f: Fragment, epoch?: number): Promise<Fragme
     walrus.blobStatus(f.originalBlobId).catch(() => undefined),
     arc.poolOf(f.id).catch(() => ({ pool: 0n, patrons: 0n, restorations: 0n })),
   ]);
-  const onChainAlive = !!st?.certified && (st.endEpoch === undefined || epoch === undefined || st.endEpoch > epoch);
+  // st undefined = Walrus unreadable: unknown, judged by the aggregator alone (never "broken" on an error).
+  const onChainAlive = st === undefined || (st.certified && (st.endEpoch === undefined || epoch === undefined || st.endEpoch > epoch));
   const alive = served && onChainAlive; // on-chain state wins over a caching aggregator
   return {
     id: f.id,

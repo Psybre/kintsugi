@@ -54,7 +54,8 @@ export interface RestoreResult {
     previousObjectId: string;
     newObjectId: string;
     certifiedEpoch?: number;
-    endEpoch: number;
+    /** storage.end_epoch of the new Blob object, when it could be read. */
+    endEpoch?: number;
   };
   readbackSha256: string;
   arc: {

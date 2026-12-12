@@ -1,6 +1,6 @@
 import { createPublicClient, createWalletClient, http, parseAbiItem, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { arcTestnet, arcMainnet, kintsugiRescueAbi, getLogsChunked, type KintsugiNetwork } from "@kintsugi/shared";
+import { arcTestnet, arcMainnet, kintsugiRescueAbi, findLatestLog, getLogsChunked, type KintsugiNetwork } from "@kintsugi/shared";
 import { loadDeployment } from "@kintsugi/shared/node";
 
 import { arcNetwork, assertArcAllowed } from "./net";
@@ -79,6 +79,12 @@ const deployBlock = (): bigint => {
 export async function getMended(fragmentId: number, fromBlock = deployBlock()) {
   const logs = await getLogsChunked(publicClient() as any, { address: rescueAddr(), event: mendedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
   return logs.map((l: any) => ({ ...l.args, txHash: l.transactionHash, blockNumber: l.blockNumber }));
+}
+
+/** Newest Mended of a fragment, scanned back from the chain tip. Throws if Arc cannot be read (never "none" on error). */
+export async function latestMended(fragmentId: number, fromBlock = deployBlock()) {
+  const l = await findLatestLog(publicClient() as any, { address: rescueAddr(), event: mendedEvent, args: { fragmentId: BigInt(fragmentId) }, fromBlock });
+  return l ? { suiObjectId: l.args.suiObjectId as Hex, morseRevision: l.args.morseRevision as bigint, txHash: l.transactionHash as Hex } : undefined;
 }
 
 export async function getFunded(fragmentId: number, fromBlock = deployBlock()) {

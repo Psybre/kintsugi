@@ -36,7 +36,7 @@ export async function run(tool: string, bin: string, args: string[], opts: RunOp
   } catch (e: any) {
     if (e.timedOut) throw new CliError(tool, "TIMEOUT", `${bin} ${args.slice(0, 2).join(" ")} timed out`);
     if (e.code === "ENOENT") throw new CliError(tool, "NOT_FOUND", `${bin} is not installed or not on PATH`);
-    throw new CliError(tool, "EXIT", String(e.shortMessage ?? e.message).slice(0, 400), e.exitCode, String(e.stderr ?? "").slice(0, 800));
+    throw new CliError(tool, "EXIT", String(e.shortMessage ?? e.message).slice(0, 400), e.exitCode, String(e.stderr ?? "").slice(-2000));
   }
 }
 
