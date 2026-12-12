@@ -20,8 +20,9 @@ Public references for the demo:
 
 - Public app: pending production deployment
 - [Rescue contract on Arc testnet](https://testnet.arcscan.app/address/0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46)
-- Morse publication and manifest entry: pending testnet seed
-- Sample Walrus blob and Sui object: pending testnet seed
+- Morse mainnet publication `0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e`, collection `shards`, entry `0` (shard 07)
+- [Shard 07 blob on Walrus mainnet](https://aggregator.walrus-mainnet.walrus.space/v1/blobs/aDIt_lAeQMZlFyPEVkwAaM-qk74ycmsMILiGZG5zwyg)
+- [Shard 07 storage object on Suiscan](https://suiscan.xyz/mainnet/object/0x7402604759468c64bd86ed834bac60b0974e2739376a10723ea856abf2696f12)
 
 ## How it works
 
