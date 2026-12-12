@@ -242,3 +242,37 @@ contract KintsugiRescueTest is Test {
         assertEq(usdc.balanceOf(address(rescue)), 0);
     }
 }
+
+/// USDC-like token that burns 10% on transfer: the pool must credit what was really received.
+contract FeeToken is ERC20 {
+    constructor() ERC20("Fee", "FEE") {}
+
+    function mint(address to, uint256 a) external {
+        _mint(to, a);
+    }
+
+    function _update(address from, address to, uint256 v) internal override {
+        if (from != address(0) && to != address(0)) {
+            uint256 fee = v / 10;
+            super._update(from, address(0), fee);
+            v -= fee;
+        }
+        super._update(from, to, v);
+    }
+}
+
+contract FeeTokenTest is Test {
+    function test_fund_creditsReceivedAmountOnly() public {
+        FeeToken t = new FeeToken();
+        KintsugiRescue r = new KintsugiRescue(address(t), address(0xBEEF));
+        r.registerFragment(1, keccak256("x"));
+        address p = address(0xA11CE);
+        t.mint(p, 100e6);
+        vm.startPrank(p);
+        t.approve(address(r), type(uint256).max);
+        r.fund(1, 100e6);
+        vm.stopPrank();
+        assertEq(r.pool(1), 90e6);
+        assertEq(t.balanceOf(address(r)), 90e6);
+    }
+}

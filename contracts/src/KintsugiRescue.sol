@@ -70,7 +70,10 @@ contract KintsugiRescue is Ownable, ReentrancyGuard {
     function fund(uint256 fragmentId, uint256 amount) external nonReentrant {
         if (originalBlobId[fragmentId] == bytes32(0)) revert UnknownFragment();
         if (amount == 0) revert ZeroAmount();
+        uint256 before = usdc.balanceOf(address(this));
         usdc.safeTransferFrom(msg.sender, address(this), amount);
+        amount = usdc.balanceOf(address(this)) - before; // credit what was really received
+        if (amount == 0) revert ZeroAmount();
         uint256 newPool = pool[fragmentId] + amount;
         pool[fragmentId] = newPool;
         patronCount[fragmentId] += 1;
