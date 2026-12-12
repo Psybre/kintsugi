@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+  <title id="title">Kintsugi architecture</title>
+  <desc id="desc">The browser reads Walrus, Sui, Morse, and Arc directly. The local restorer validates returned shards, publishes Morse revisions, and releases Arc rewards.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#160f0e"/><stop offset="1" stop-color="#090707"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#D4AF37"/></marker>
+  </defs>
+  <rect width="1200" height="620" rx="24" fill="url(#bg)"/>
+  <g font-family="Inter,Arial,sans-serif" fill="#eadfc8">
+    <text x="70" y="72" font-family="Georgia,serif" font-size="34">One seam, three public proofs</text>
+    <text x="70" y="102" font-size="15" fill="#a99f8d">The verifier performs the repair. The browser verifies it independently.</text>
+
+    <g transform="translate(70 155)">
+      <rect width="310" height="155" rx="14" fill="#211615" stroke="#D4AF37" stroke-opacity=".45"/>
+      <text x="26" y="44" font-family="Georgia,serif" font-size="27">Browser</text>
+      <text x="26" y="78" font-size="14" fill="#bdb29d">Vessel · sponsor · return shard</text>
+      <text x="26" y="103" font-size="14" fill="#bdb29d">Walrus / Morse / Arc verifier</text>
+      <text x="26" y="130" font-size="12" fill="#D4AF37">Public reads + user wallet only</text>
+    </g>
+
+    <g transform="translate(70 395)">
+      <rect width="310" height="150" rx="14" fill="#211615" stroke="#7b7163" stroke-opacity=".5"/>
+      <text x="26" y="43" font-family="Georgia,serif" font-size="27">Local restorer</text>
+      <text x="26" y="76" font-size="14" fill="#bdb29d">Match exact blob ID</text>
+      <text x="26" y="101" font-size="14" fill="#bdb29d">Publish revision · certify · read back</text>
+      <text x="26" y="126" font-size="14" fill="#bdb29d">Release rescue pool</text>
+    </g>
+
+    <g transform="translate(530 135)">
+      <rect width="255" height="105" rx="13" fill="#10262c" stroke="#719092"/>
+      <text x="22" y="39" font-family="Georgia,serif" font-size="25">Walrus + Sui</text>
+      <text x="22" y="68" font-size="13" fill="#b4c9c8">Bytes · blob ID · lease expiry</text>
+      <text x="22" y="89" font-size="12" fill="#7fa2a4">The piece can really disappear</text>
+    </g>
+    <g transform="translate(530 280)">
+      <rect width="255" height="105" rx="13" fill="#19172b" stroke="#8981af"/>
+      <text x="22" y="39" font-family="Georgia,serif" font-size="25">Morse</text>
+      <text x="22" y="68" font-size="13" fill="#c2bdd8">Entry · immutable revisions</text>
+      <text x="22" y="89" font-size="12" fill="#9189b1">The repair keeps a history</text>
+    </g>
+    <g transform="translate(530 425)">
+      <rect width="255" height="105" rx="13" fill="#2a2110" stroke="#D4AF37"/>
+      <text x="22" y="39" font-family="Georgia,serif" font-size="25">Arc</text>
+      <text x="22" y="68" font-size="13" fill="#dfcc8d">USDC pledges · rescue payout</text>
+      <text x="22" y="89" font-size="12" fill="#b19b56">The gold has economic weight</text>
+    </g>
+
+    <g transform="translate(900 227)">
+      <path d="M105 0 190 49l-28 172-57 65-57-65L20 49Z" fill="#173842" stroke="#719092" stroke-width="3"/>
+      <path d="m111 3-26 83 35 37-43 102 28 61" fill="none" stroke="#D4AF37" stroke-linecap="round" stroke-width="8" filter="url(#glow)"/>
+      <text x="105" y="333" text-anchor="middle" font-family="Georgia,serif" font-size="22">Verifiable seam</text>
+      <text x="105" y="358" text-anchor="middle" font-size="12" fill="#D4AF37">same content · new storage</text>
+    </g>
+  </g>
+  <g fill="none" stroke="#D4AF37" stroke-opacity=".7" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M380 205C445 205 455 187 525 187"/>
+    <path d="M380 230C450 250 455 320 525 330"/>
+    <path d="M380 265C450 330 455 465 525 475"/>
+    <path d="M380 460C450 440 455 220 525 210"/>
+    <path d="M380 475C450 465 455 345 525 345"/>
+    <path d="M380 495C450 500 455 500 525 500"/>
+    <path d="M790 187C840 187 850 280 915 300"/>
+    <path d="M790 332C850 332 850 330 915 330"/>
+    <path d="M790 477C850 477 850 380 915 360"/>
+  </g>
+</svg>
