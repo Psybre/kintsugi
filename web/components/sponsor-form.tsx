@@ -1,14 +1,17 @@
 "use client";
 
 import { arcTestnet, kintsugiRescueAbi } from "@kintsugi/shared";
-import { useState } from "react";
-import { parseAbi, parseUnits, type Address, type Hash } from "viem";
-import { useAccount, useChainId, usePublicClient, useSwitchChain, useWalletClient } from "wagmi";
+import { useMemo, useState } from "react";
+import { formatUnits, parseAbi, parseUnits, type Address, type Hash } from "viem";
+import { useAccount, useBalance, useChainId, usePublicClient, useReadContract, useSwitchChain, useWalletClient } from "wagmi";
+
+import { deployment } from "@/lib/deployment";
 
 const erc20Abi = parseAbi(["function approve(address spender, uint256 amount) returns (bool)"]);
 
-const rescueAddress = process.env.NEXT_PUBLIC_RESCUE_CONTRACT as Address | undefined;
-const usdcAddress = process.env.NEXT_PUBLIC_USDC_ADDRESS as Address | undefined;
+const rescueAddress = deployment.rescue as Address;
+const usdcAddress = deployment.usdc as Address;
+const GAS_RESERVE = parseUnits("0.02", 18);
 
 export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFunded?: () => void }) {
   const [amount, setAmount] = useState("1.00");
@@ -20,8 +23,26 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
   const { switchChainAsync } = useSwitchChain();
   const { data: wallet } = useWalletClient();
   const publicClient = usePublicClient({ chainId: arcTestnet.id });
+  const { data: walletBalance } = useBalance({ address, chainId: arcTestnet.id, query: { enabled: Boolean(address) } });
+  const pool = useReadContract({
+    address: rescueAddress,
+    abi: kintsugiRescueAbi,
+    functionName: "pool",
+    args: [BigInt(fragmentId)],
+    chainId: arcTestnet.id,
+  });
+  const patrons = useReadContract({
+    address: rescueAddress,
+    abi: kintsugiRescueAbi,
+    functionName: "patronCount",
+    args: [BigInt(fragmentId)],
+    chainId: arcTestnet.id,
+  });
   const onArc = chainId === arcTestnet.id;
-  const configured = Boolean(rescueAddress && usdcAddress);
+  const parsedAmount = useMemo(() => {
+    try { return parseUnits(amount || "0", 18); } catch { return 0n; }
+  }, [amount]);
+  const lowGasBalance = Boolean(walletBalance && walletBalance.value < parsedAmount + GAS_RESERVE);
 
   async function sponsor() {
     if (!wallet || !publicClient || !address || !rescueAddress || !usdcAddress) return;
@@ -50,6 +71,7 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
         args: [BigInt(fragmentId), units],
       });
       await publicClient.waitForTransactionReceipt({ hash: funding });
+      await Promise.all([pool.refetch(), patrons.refetch()]);
       setTxHash(funding);
       setPhase("done");
       onFunded?.();
@@ -84,14 +106,20 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
       ) : (
         <button
           className="mt-4 w-full bg-gold px-4 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-lacquer transition hover:bg-[#e3c75f] disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={!isConnected || !configured || phase === "approving" || phase === "funding"}
+          disabled={!isConnected || lowGasBalance || phase === "approving" || phase === "funding"}
           onClick={() => void sponsor()}
           type="button"
         >
           {phase === "approving" ? "Approving USDC…" : phase === "funding" ? "Confirming pledge…" : "Sponsor shard"}
         </button>
       )}
-      {!configured ? <p className="mt-3 text-xs text-amber-200/70">Arc deployment is pending.</p> : null}
+      <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+        <div className="border border-parchment/10 p-3"><span className="block text-parchment/35">Pool</span><strong className="mt-1 block font-mono text-parchment">{pool.data === undefined ? "—" : `${formatUnits(pool.data, 6)} USDC`}</strong></div>
+        <div className="border border-parchment/10 p-3"><span className="block text-parchment/35">Patrons</span><strong className="mt-1 block font-mono text-parchment">{patrons.data === undefined ? "—" : patrons.data.toString()}</strong></div>
+      </div>
+      {lowGasBalance ? (
+        <p className="mt-3 text-xs leading-5 text-amber-200/80">Arc uses the same USDC balance for the pledge and gas. Keep at least 0.02 USDC beyond the pledge amount.</p>
+      ) : null}
       {phase === "done" && txHash ? (
         <p className="mt-3 text-xs text-emerald-200">
           Pledge confirmed. <a className="underline" href={`${arcTestnet.blockExplorers.default.url}/tx/${txHash}`} rel="noreferrer" target="_blank">View on Arcscan</a>
