@@ -243,7 +243,7 @@ Tick `[x]` when you finish and commit. Each task lists owner, dependencies, outp
   - `types.ts`: `FragmentState`, `RestoreResult`, `VerificationReport`.
   - Commit `feat(shared): blob id codec, abi, networks, config schema`.
 
-- [ ] **X1 · Codex · 60 min · no dependencies** — `art/src/generate.ts` (Node + `@napi-rs/canvas` or `canvas` + `d3-delaunay`):
+- [x] **X1 · Codex · 60 min · no dependencies** — `art/src/generate.ts` (Node + `@napi-rs/canvas` or `canvas` + `d3-delaunay`):
   - An original vessel generated from a fixed seed (`SEED=kintsugi-1`): a bowl in perspective, glaze with gradients and noise texture, on a transparent background. 1200×1200.
   - Split into **12 Voronoi shards** clipped to the silhouette. Each one: a transparent PNG the size of its bbox, plus its polygon in canvas coordinates.
   - Output: `art/out/vessel.png`, `art/out/shards/shard-01.png` … `shard-12.png`, `art/out/polygons.json`.

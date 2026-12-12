@@ -1,0 +1,20 @@
+{
+  "name": "@kintsugi/art",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic vessel and shard generator.",
+  "scripts": {
+    "generate": "node --experimental-strip-types src/generate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.80",
+    "d3-delaunay": "^6.0.4"
+  },
+  "devDependencies": {
+    "@types/d3-delaunay": "^6.0.4",
+    "@types/node": "^20.17.0",
+    "typescript": "^5.9.3"
+  }
+}
