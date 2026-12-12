@@ -9,6 +9,7 @@ import { getLogsChunked } from "./logs";
 import { getBlobObject, getWalrusEpoch, SUI_GRAPHQL, type SuiBlobObject } from "./sui";
 export * from "./sui";
 export { getLogsChunked } from "./logs";
+export * from "./state";
 
 /** Read-only Morse access. Implemented by the restorer proxy (`/morse/entry/:id`); SDK-based readers can plug in too. */
 export interface MorseEntryView {
