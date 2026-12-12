@@ -1,0 +1,56 @@
+"use client";
+
+import { restorerMorseReader, verifyFragment, type VerificationReport } from "@kintsugi/shared";
+import { useEffect, useState } from "react";
+
+import { VerificationPanel } from "@/components/verification-panel";
+import { deployment } from "@/lib/deployment";
+import { manifest, usingMockManifest } from "@/lib/manifest-data";
+import { mockVerificationReport } from "@/lib/mock-verification";
+
+export function SeamVerification({ fragmentId }: { fragmentId: number }) {
+  const [report, setReport] = useState<VerificationReport>(() => mockVerificationReport(fragmentId));
+  const [loading, setLoading] = useState(!usingMockManifest);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    if (usingMockManifest) {
+      setReport(mockVerificationReport(fragmentId));
+      setLoading(false);
+      return;
+    }
+    const fragment = manifest.fragments.find(({ id }) => id === fragmentId);
+    if (!fragment) {
+      setError("Fragment is not present in the public manifest.");
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    setError(undefined);
+    void verifyFragment({
+      network: "testnet",
+      fragment,
+      rescueAddress: deployment.rescue as `0x${string}`,
+      fromBlock: BigInt(deployment.blockNumber),
+      aggregatorUrl: process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space",
+      arcRpc: process.env.NEXT_PUBLIC_ARC_RPC,
+      morse: restorerMorseReader(process.env.NEXT_PUBLIC_RESTORER_URL ?? "http://localhost:8787"),
+      signal: controller.signal,
+    }).then(setReport).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Verification could not be loaded.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [fragmentId]);
+
+  return (
+    <div>
+      {loading ? <p className="mb-4 text-xs uppercase tracking-[0.16em] text-gold">Reading public proofs…</p> : null}
+      {usingMockManifest ? <p className="mb-4 text-xs text-amber-200/70">Preview data · switches automatically after the testnet seed.</p> : null}
+      {error ? <p className="mb-4 border border-red-300/20 bg-red-300/5 p-3 text-sm text-red-200">{error}</p> : null}
+      <VerificationPanel report={report} />
+    </div>
+  );
+}

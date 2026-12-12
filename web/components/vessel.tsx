@@ -4,11 +4,10 @@ import type { FragmentState } from "@kintsugi/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { VerificationPanel } from "@/components/verification-panel";
+import { SeamVerification } from "@/components/seam-verification";
 import { deployment } from "@/lib/deployment";
 import { readLiveFragmentStates } from "@/lib/live-state";
 import { manifest, usingMockManifest } from "@/lib/manifest-data";
-import { mockVerificationReport } from "@/lib/mock-verification";
 import polygonData from "@/public/art/polygons.json";
 
 type FragmentStatus = "ALIVE" | "BROKEN" | "RESTORED";
@@ -236,7 +235,7 @@ export function Vessel() {
                 Close ×
               </button>
             </div>
-            <VerificationPanel report={mockVerificationReport(selected.id)} />
+            <SeamVerification fragmentId={selected.id} />
           </div>
         </div>
       ) : null}
