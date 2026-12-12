@@ -4,6 +4,8 @@
 
 Kintsugi is a mortal digital artwork split into twelve shards and stored on Walrus through Morse. Each shard has a real storage lease and can disappear when its epochs end. Patrons pledge USDC on Arc to rescue a piece. Anyone who kept the exact bytes can return it: the content-derived blob ID proves it is the original, Morse records the repair as a new revision, and the Arc contract pays the rescuer. The interface draws that repair as a gold seam.
 
+The current demo uses shard 07 on Walrus, Morse, and Sui mainnet, with pledges and payouts on Arc testnet. The twelve-shard testnet seed is pending.
+
 ## Verify it in two minutes without a wallet
 
 The public testnet identifiers are added by the seed and deployment scripts. Once deployed, a judge can verify the work without trusting this interface:
@@ -14,10 +16,10 @@ The public testnet identifiers are added by the seed and deployment scripts. Onc
 4. Open the Morse entry and inspect revision `0` plus the restoration revision.
 5. Open the `Mended` transaction on [Arcscan](https://testnet.arcscan.app) and verify the rescuer, USDC amount, and matching `bytes32` blob ID.
 
-Deployment-specific links will appear here after the testnet seed:
+Public references for the demo:
 
 - Public app: pending production deployment
-- Arc contract: pending testnet deployment
+- [Rescue contract on Arc testnet](https://testnet.arcscan.app/address/0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46)
 - Morse publication and manifest entry: pending testnet seed
 - Sample Walrus blob and Sui object: pending testnet seed
 
@@ -31,7 +33,7 @@ The three networks are not interchangeable:
 - **Morse preserves the story.** Revision `0` remains visible when a restoration adds revision `1`, `2`, or later. Without it there is storage, but no legible repair history.
 - **Arc gives the seam weight.** Patrons fund a per-shard USDC pool. The contract releases it once to the rescuer only when the verifier submits the registered blob ID.
 
-The browser reads Walrus, the Sui object, Morse revisions, and Arc events independently. The local restorer only performs the privileged repair pipeline: validate the wallet signature, compare the blob ID, publish the revision, confirm certification and readback, then call `release`.
+The browser reads Walrus, Sui, and Arc directly. In-app Morse revision checks use the restorer's read-only proxy when available. Judges can also inspect the Morse publication directly. The local restorer validates the wallet signature, compares the blob ID, publishes the revision, confirms certification and readback, and calls `release`.
 
 ## Run locally
 
