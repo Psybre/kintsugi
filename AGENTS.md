@@ -333,7 +333,7 @@ Cursor posts the report in §9. Rule: if **T-INST, T-MORSE and T-ARC** pass, eve
   - Commit `feat(web): live state from walrus, sui and arc`.
 
 - [ ] **C7 · Cursor · 20 min · ⛔X2** — Vercel: `vercel link`, root `web/`, `vercel env add` for the `NEXT_PUBLIC_*` vars, first preview deploy. Commit `chore: vercel config`.
-- [ ] **C8 · Cursor · 20 min** — `.github/workflows/ci.yml`: `forge test`, `pnpm -r typecheck`, `pnpm --filter web build`. Commit `ci: contracts and web checks`.
+- [x] **C8 · Cursor · 20 min** — `.github/workflows/ci.yml`: `forge test`, `pnpm -r typecheck`, `pnpm --filter web build`. Commit `ci: contracts and web checks`.
 - [ ] **C9 · Cursor · 20 min · ⛔A5, A6** — `scripts/e2e.ts` for the CLI, **using a long-lived shard** (never a mortal one):
   1. `break.ts 12` (if T-DEL passed) → wait for BROKEN.
   2. patronA and patronB fund 1 USDC each.
