@@ -5,7 +5,7 @@ import { loadDeployment } from "@kintsugi/shared/node";
 
 const net = (): KintsugiNetwork => (process.env.KINTSUGI_NETWORK === "mainnet" ? "mainnet" : "testnet");
 const chain = () => (net() === "mainnet" ? arcMainnet : arcTestnet);
-const rpc = () => process.env.ARC_TESTNET_RPC || process.env.ARC_MAINNET_RPC || undefined;
+const rpc = () => (net() === "mainnet" ? process.env.ARC_MAINNET_RPC : process.env.ARC_TESTNET_RPC) || undefined;
 const rescueAddr = () => {
   const a = process.env.RESCUE_CONTRACT_ADDRESS;
   if (!a) throw new Error("RESCUE_CONTRACT_ADDRESS not set");

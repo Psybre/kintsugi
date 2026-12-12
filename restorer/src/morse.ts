@@ -1,7 +1,7 @@
 import { CliError, findKey, parseJsonOutput, run } from "./exec";
 
 const bin = () => process.env.MORSE_BIN ?? "morse";
-const base = () => ["--json", "--network", process.env.MORSE_NETWORK ?? "testnet"];
+const base = () => ["--json", "--network", process.env.MORSE_NETWORK ?? process.env.KINTSUGI_NETWORK ?? "testnet"];
 const env = () => ({ MORSE_PRIVATE_KEY: process.env.MORSE_PRIVATE_KEY });
 const J = (out: string) => parseJsonOutput("morse", out);
 const go = (args: string[], timeoutMs = 180_000) => run("morse", bin(), [...base(), ...args], { env: env(), timeoutMs });

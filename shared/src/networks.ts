@@ -12,16 +12,22 @@ export const arcTestnet = defineChain({
   testnet: true,
 });
 
-/** Arc mainnet (id 5042). RPC must be supplied via ARC_MAINNET_RPC. */
+/** Arc mainnet (id 5042). Public RPC per docs.arc.io (load-balanced; may return -32014 near head, retry). */
 export const arcMainnet = defineChain({
   id: 5042,
   name: "Arc",
   nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
-  rpcUrls: { default: { http: [process.env.ARC_MAINNET_RPC ?? "https://rpc.arc.io"] } },
-  blockExplorers: { default: { name: "Arcscan", url: "https://arcscan.app" } },
+  rpcUrls: { default: { http: [process.env.ARC_MAINNET_RPC ?? process.env.NEXT_PUBLIC_ARC_MAINNET_RPC ?? "https://rpc.mainnet.arc.io"] } },
+  blockExplorers: { default: { name: "Arc Explorer", url: "https://explorer.arc.io" } },
 });
 
 export const USDC_DECIMALS = 6;
+
+/** Per-network public endpoints (docs.wal.app network reference). Env vars override. */
+export const WALRUS_AGGREGATOR: Record<KintsugiNetwork, string> = {
+  testnet: "https://aggregator.walrus-testnet.walrus.space",
+  mainnet: "https://aggregator.walrus-mainnet.walrus.space",
+};
 export const DEFAULT_USDC_ADDRESS = "0x3600000000000000000000000000000000000000" as const;
 
 export type KintsugiNetwork = "testnet" | "mainnet";
