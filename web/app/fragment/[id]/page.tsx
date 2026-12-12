@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/page-shell";
+import { ReturnShard } from "@/components/return-shard";
 import { SponsorForm } from "@/components/sponsor-form";
 
 export default async function FragmentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -12,6 +13,7 @@ export default async function FragmentPage({ params }: { params: Promise<{ id: s
           Epoch, rescue pool, patrons, and return controls will appear here as the public network records arrive.
         </p>
         <div className="mt-8"><SponsorForm fragmentId={Number.isInteger(fragmentId) ? fragmentId : 0} /></div>
+        <ReturnShard broken={fragmentId === 3} fragmentId={Number.isInteger(fragmentId) ? fragmentId : 0} />
       </section>
     </PageShell>
   );

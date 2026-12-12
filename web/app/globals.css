@@ -46,6 +46,12 @@ a { text-underline-offset: 4px; }
   50% { stroke-opacity: 0.82; stroke-dashoffset: -16; }
 }
 
+@keyframes reject {
+  0%, 100% { transform: translateX(0); }
+  35% { transform: translateX(-7px); }
+  70% { transform: translateX(7px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kintsugi-crack { animation: none; }
 }
