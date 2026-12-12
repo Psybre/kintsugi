@@ -1,9 +1,13 @@
 "use client";
 
+import type { FragmentState } from "@kintsugi/shared";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { VerificationPanel } from "@/components/verification-panel";
+import { deployment } from "@/lib/deployment";
+import { readLiveFragmentStates } from "@/lib/live-state";
+import { manifest, usingMockManifest } from "@/lib/manifest-data";
 import { mockVerificationReport } from "@/lib/mock-verification";
 import polygonData from "@/public/art/polygons.json";
 
@@ -22,15 +26,17 @@ interface FragmentView extends FragmentPolygon {
   endEpoch: number;
   pool: string;
   patrons: number;
+  originalBlobId: string;
 }
 
-const fragments = (polygonData.fragments as unknown as FragmentPolygon[]).map<FragmentView>((fragment) => ({
+const baseFragments = (polygonData.fragments as unknown as FragmentPolygon[]).map<FragmentView>((fragment) => ({
   ...fragment,
   status: fragment.id === 3 || fragment.id === 5 ? "BROKEN" : fragment.id === 7 ? "RESTORED" : "ALIVE",
   breakReason: fragment.id === 3 ? "EXPIRED" : fragment.id === 5 ? "RELEASED" : undefined,
   endEpoch: fragment.id <= 6 ? 212 : 216,
   pool: fragment.id === 7 ? "3.00" : "0.00",
   patrons: fragment.id === 7 ? 2 : 0,
+  originalBlobId: manifest.fragments.find(({ id }) => id === fragment.id)?.originalBlobId ?? "",
 }));
 
 function points(polygon: [number, number][]): string {
@@ -56,7 +62,36 @@ export function Vessel() {
   const [selectedId, setSelectedId] = useState(7);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [verificationOpen, setVerificationOpen] = useState(false);
-  const selected = useMemo(() => fragments.find(({ id }) => id === selectedId) ?? fragments[0]!, [selectedId]);
+  const [liveStates, setLiveStates] = useState<FragmentState[]>();
+  const [refreshing, setRefreshing] = useState(false);
+  const loadLiveState = useCallback(async (force = false) => {
+    if (usingMockManifest) return;
+    setRefreshing(true);
+    try {
+      setLiveStates(await readLiveFragmentStates(manifest.fragments, {
+        aggregatorUrl: process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space",
+        suiRpcUrl: process.env.NEXT_PUBLIC_SUI_RPC ?? "https://fullnode.testnet.sui.io:443",
+        rescueAddress: deployment.rescue as `0x${string}`,
+        force,
+      }));
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+  useEffect(() => { void loadLiveState(); }, [loadLiveState]);
+  const fragments = useMemo(() => baseFragments.map((fragment) => {
+    const live = liveStates?.find(({ id }) => id === fragment.id);
+    if (!live) return fragment;
+    return {
+      ...fragment,
+      status: live.status,
+      breakReason: live.status === "BROKEN" ? (live.mortal ? "EXPIRED" : "RELEASED") : undefined,
+      endEpoch: live.endEpoch ?? fragment.endEpoch,
+      pool: live.pool,
+      patrons: live.patrons,
+    } satisfies FragmentView;
+  }), [liveStates]);
+  const selected = useMemo(() => fragments.find(({ id }) => id === selectedId) ?? fragments[0]!, [fragments, selectedId]);
   const hovered = hoveredId ? fragments.find(({ id }) => id === hoveredId) : undefined;
 
   return (
@@ -101,7 +136,9 @@ export function Vessel() {
                 <image
                   clipPath={`url(#shard-clip-${fragment.id})`}
                   height={fragment.bbox.h}
-                  href={`/art/shards/${fragment.slug}.png`}
+                  href={usingMockManifest
+                    ? `/art/shards/${fragment.slug}.png`
+                    : `${(process.env.NEXT_PUBLIC_WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space").replace(/\/$/, "")}/v1/blobs/${fragment.originalBlobId}`}
                   preserveAspectRatio="none"
                   width={fragment.bbox.w}
                   x={fragment.bbox.x}
@@ -172,6 +209,9 @@ export function Vessel() {
           <div className="flex justify-between py-4"><dt className="text-parchment/45">Rescue pool</dt><dd>{selected.pool} USDC</dd></div>
           <div className="flex justify-between py-4"><dt className="text-parchment/45">Patrons</dt><dd>{selected.patrons}</dd></div>
         </dl>
+        <button className="mb-4 text-[0.65rem] uppercase tracking-[0.16em] text-parchment/40 hover:text-gold disabled:opacity-40" disabled={refreshing || usingMockManifest} onClick={() => void loadLiveState(true)} type="button">
+          {usingMockManifest ? "Preview data" : refreshing ? "Refreshing…" : "Refresh network state"}
+        </button>
         <Link
           className="mt-7 flex w-full items-center justify-center border border-gold/40 px-4 py-3 text-xs uppercase tracking-[0.22em] text-gold transition hover:bg-gold hover:text-lacquer"
           href={`/fragment/${selected.id}`}
