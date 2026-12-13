@@ -42,7 +42,7 @@ export function HistoryList() {
     <div>
       <div className="mb-5 flex items-center justify-between gap-4 text-xs">
         <span className="text-parchment/40">{usingMockManifest ? "Preview timeline · live after seed" : "Timeline derived from public storage and Arc events"}</span>
-        <button className="uppercase tracking-[0.16em] text-gold disabled:opacity-40" disabled={usingMockManifest || refreshing} onClick={() => void refresh(true)} type="button">
+        <button className="k-mini disabled:opacity-40" disabled={usingMockManifest || refreshing} onClick={() => void refresh(true)} type="button">
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </div>
@@ -59,7 +59,7 @@ export function HistoryList() {
                   {hasBroken ? (shard.mortal ? "Expired" : "Released") : `Alive until epoch ${shard.endEpoch ?? "—"}`}
                 </li>
                 {shard.status === "RESTORED" ? (
-                  <li className="history-mend">Restored <span className="mt-1 block text-xs text-parchment/60">{shard.restorations} cycle(s)</span></li>
+                  <li className="history-mend">Restored <span className="mt-1 block text-xs text-parchment/60">{shard.restorations} {shard.restorations === 1 ? "cycle" : "cycles"}</span></li>
                 ) : null}
               </ol>
               <div className="flex flex-wrap gap-2">

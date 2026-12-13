@@ -63,7 +63,7 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
 
   return (
     <section className="mt-8 border-t border-parchment/10 pt-6">
-      <p className="text-xs uppercase tracking-[0.18em] text-gold">Return shard</p>
+      <p className="font-serif text-2xl text-parchment">Return this shard</p>
       <p className="mt-2 text-sm leading-6 text-parchment/50">Sign as the rescuer, then return the exact bytes you kept.</p>
       <label className="mt-4 block cursor-pointer border border-dashed border-parchment/20 p-4 text-center text-xs text-parchment/55 transition hover:border-gold/45 hover:text-gold">
         {file ? file.name : "Choose shard PNG"}
@@ -81,7 +81,7 @@ export function ReturnShard({ fragmentId, broken }: { fragmentId: number; broken
         })}
       </ol>
       <button
-        className="w-full border border-gold/45 px-4 py-3 text-xs uppercase tracking-[0.2em] text-gold transition hover:bg-gold hover:text-lacquer disabled:cursor-not-allowed disabled:opacity-35"
+        className="k-btn k-btn-primary w-full"
         disabled={!isConnected || !file || Boolean(activeStep)}
         onClick={() => void restore()}
         type="button"

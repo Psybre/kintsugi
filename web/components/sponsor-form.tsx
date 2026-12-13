@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { arcTestnet, kintsugiRescueAbi } from "@kintsugi/shared";
 import { useMemo, useState } from "react";
@@ -97,7 +97,7 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
       {!isConnected ? <p className="mt-3 text-xs text-parchment/45">Connect a wallet to sponsor this shard.</p> : null}
       {isConnected && !onArc ? (
         <button
-          className="room-link room-link-gold mt-4"
+          className="k-btn k-btn-line mt-5 w-full"
           onClick={() => void switchChainAsync({ chainId: arcTestnet.id })}
           type="button"
         >
@@ -105,17 +105,17 @@ export function SponsorForm({ fragmentId, onFunded }: { fragmentId: number; onFu
         </button>
       ) : (
         <button
-          className="room-link room-link-gold mt-4 disabled:cursor-not-allowed disabled:opacity-50"
+          className="k-btn k-btn-primary mt-5 w-full disabled:cursor-not-allowed"
           disabled={!isConnected || lowGasBalance || phase === "approving" || phase === "funding"}
           onClick={() => void sponsor()}
           type="button"
         >
-          {phase === "approving" ? "Approving USDC…" : phase === "funding" ? "Confirming pledge…" : "Sponsor shard"}
+          {phase === "approving" ? "Approving USDCâ€¦" : phase === "funding" ? "Confirming pledgeâ€¦" : "Sponsor this shard"}
         </button>
       )}
       <div className="mt-5 flex gap-8 border-t border-parchment/15 pt-3 text-xs">
-        <div><span className="block text-parchment/60">Pool</span><strong className="mt-1 block font-normal tabular-nums">{pool.data === undefined ? "—" : `${formatUnits(pool.data, 6)} USDC`}</strong></div>
-        <div><span className="block text-parchment/60">Patrons</span><strong className="mt-1 block font-normal tabular-nums">{patrons.data === undefined ? "—" : patrons.data.toString()}</strong></div>
+        <div><span className="block text-parchment/60">Pool</span><strong className="mt-1 block font-normal tabular-nums">{pool.data === undefined ? "â€”" : `${formatUnits(pool.data, 6)} USDC`}</strong></div>
+        <div><span className="block text-parchment/60">Patrons</span><strong className="mt-1 block font-normal tabular-nums">{patrons.data === undefined ? "â€”" : patrons.data.toString()}</strong></div>
       </div>
       {lowGasBalance ? (
         <p className="mt-3 text-xs leading-5 text-parchment/70">Arc uses the same USDC balance for the pledge and gas. Keep at least 0.02 USDC beyond the pledge amount.</p>

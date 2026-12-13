@@ -121,17 +121,17 @@ export function Vessel() {
     <section className="g-room" aria-labelledby="artwork-title">
       <header className="g-head">
         <div>
-          <p className="k-eyebrow">Gallery · Kintsugi #1</p>
+          <p className="k-kicker">The gallery</p>
           <h1 className="g-title" id="artwork-title">The vessel</h1>
           <p className="g-sub">
             Twelve shards, one artwork. {stored === 1 ? "One shard is" : `${stored} shards are`} stored on Walrus {manifest.network} and can really die.
-            Hover any piece; open the live one to inspect its seam.
+            Hover a piece to read it; select the live one to inspect its seam.
           </p>
         </div>
         <ul className="g-legend" aria-label="Legend">
           <li data-tone="green">Alive on Walrus</li>
-          <li data-tone="red">Broken: waiting for a rescuer</li>
-          <li data-tone="gold">Restored with a gold seam</li>
+          <li data-tone="red">Broken, awaiting a rescuer</li>
+          <li data-tone="gold">Restored in gold</li>
           <li data-tone="drawn">Drawn, not stored</li>
         </ul>
       </header>
@@ -224,7 +224,7 @@ export function Vessel() {
           </figcaption>
         </figure>
 
-        <aside className="g-card k-card" aria-label="Shard details" key={selected.id}>
+        <aside className="g-card" aria-label="Shard details" key={selected.id}>
           <div className="g-card-top">
             <div className="g-thumb" data-tone={tone(selected)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -254,29 +254,31 @@ export function Vessel() {
 
               <div className="g-actions">
                 {selected.status === "RESTORED" ? (
-                  <button className="k-btn k-btn-gold" onClick={() => setVerificationOpen(true)} type="button">
-                    <span>Verify the gold seam</span>
+                  <button className="k-btn k-btn-primary" onClick={() => setVerificationOpen(true)} type="button">
+                    Verify the gold seam <span aria-hidden="true" className="k-btn-arrow">→</span>
                   </button>
                 ) : null}
-                <Link className="k-btn k-btn-ghost" href={`/fragment/${selected.id}`}>
-                  <span>{selected.status === "BROKEN" ? "Return this shard" : "Sponsor & details"}</span> <span aria-hidden="true">→</span>
+                <Link className="k-btn k-btn-line" href={`/fragment/${selected.id}`}>
+                  {selected.status === "BROKEN" ? "Return this shard" : "Sponsor this shard"}
                 </Link>
+              </div>
+              <div className="g-actions-row">
                 {selected.status !== "BROKEN" ? (
                   <a className="g-download" download={`${selected.slug}.png`} href={blobUrl(selected.originalBlobId)} rel="noreferrer" target="_blank">
-                    Take a copy home ↓
+                    Download a copy ↓
                   </a>
-                ) : null}
-              </div>
+                ) : <span />}
               <button className="g-refresh" disabled={refreshing || usingMockManifest} onClick={() => void loadLiveState(true)} type="button">
-                {usingMockManifest ? "Preview data" : refreshing ? "Reading Walrus, Sui and Arc…" : "↻ Refresh live state"}
+                {usingMockManifest ? "Preview data" : refreshing ? "Reading the chain…" : "Refresh live state"}
               </button>
+              </div>
             </>
           ) : (
             <p className="g-drawn">
               This piece is part of the drawing, but it was never uploaded to Walrus, so it cannot die or be rescued.
               In this submission only shard {pad(fragments.find((f) => f.published)?.id ?? 7)} lives on chain.
-              <button className="g-jump" onClick={() => setSelectedId(fragments.find((f) => f.published)?.id ?? 7)} type="button">
-                Show the live shard →
+              <button className="k-btn k-btn-line g-jump" onClick={() => setSelectedId(fragments.find((f) => f.published)?.id ?? 7)} type="button">
+                Show the live shard
               </button>
             </p>
           )}
@@ -287,8 +289,8 @@ export function Vessel() {
         <div aria-label="Gold seam verification" aria-modal="true" className="seam-overlay g-overlay" role="dialog" onClick={(e) => e.target === e.currentTarget && setVerificationOpen(false)}>
           <div className="seam-dossier g-dossier">
             <div className="mb-5 flex justify-end">
-              <button className="text-xs uppercase tracking-[0.18em] text-parchment/70 hover:text-gold" onClick={() => setVerificationOpen(false)} type="button">
-                Close ×
+              <button className="g-close" onClick={() => setVerificationOpen(false)} type="button">
+                Close <span aria-hidden="true">×</span>
               </button>
             </div>
             <SeamVerification fragmentId={selected.id} />

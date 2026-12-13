@@ -14,6 +14,9 @@ const markTone = (check: VerificationCheck) =>
 const markLabel = (check: VerificationCheck) =>
   ({ ok: "Verified", fail: "Not verified", unavailable: "Not available" })[checkState(check)];
 
+// Long hashes inside sentences are shortened for reading; the full value stays in the tooltip.
+const tidy = (text: string) => text.replace(/0x[0-9a-fA-F]{24,}/g, (hex) => `${hex.slice(0, 10)}…${hex.slice(-6)}`);
+
 function ProofColumn({ title, checks }: { title: string; checks: VerificationCheck[] }) {
   return (
     <section className="proof-layer">
@@ -21,17 +24,17 @@ function ProofColumn({ title, checks }: { title: string; checks: VerificationChe
       <ul className="mt-6 space-y-5">
         {checks.map((check) => (
           <li className="grid grid-cols-[1.25rem_1fr] gap-3" key={check.label}>
-            <span aria-label={markLabel(check)} className={markTone(check)} title={markLabel(check)}>
+            <span aria-label={markLabel(check)} className={`proof-mark ${markTone(check)}`} title={markLabel(check)}>
               {mark(check)}
             </span>
             <div className="min-w-0">
               <p className="text-sm text-parchment/85">
                 {check.label}
                 {checkState(check) === "unavailable" ? (
-                  <span className="ml-2 text-xs text-parchment/60">not available</span>
+                  <span className="ml-2 text-xs text-parchment/50">not available</span>
                 ) : null}
               </p>
-              {check.detail ? <p className="proof-detail mt-1 text-xs leading-6">{check.detail}</p> : null}
+              {check.detail ? <p className="proof-detail mt-1 text-xs leading-6" title={check.detail}>{tidy(check.detail)}</p> : null}
               {check.href ? (
                 <a className="room-link room-link-gold mt-2" href={check.href} rel="noreferrer" target="_blank">
                   Open public proof ↗

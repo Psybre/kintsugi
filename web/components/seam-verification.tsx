@@ -52,11 +52,16 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
 
   return (
     <div>
-      {loading ? <p className="mb-4 text-xs uppercase tracking-[0.16em] text-gold">Reading public proofs…</p> : null}
+      {loading ? <p className="mb-4 text-sm text-gold">Reading public proofs from Walrus, Sui and Arc…</p> : null}
       {usingMockManifest ? <p className="mb-4 text-xs text-parchment/65">Preview data · switches automatically after the testnet seed.</p> : null}
       {error ? <p className="mb-4 border-l border-parchment/20 pl-3 text-sm text-parchment/75">{error}</p> : null}
-      {!usingMockManifest ? <p className="mb-4 text-xs text-parchment/55">Morse revision checks use the verifier’s read-only proxy when available.</p> : null}
       {report?.fragmentId === fragmentId ? <VerificationPanel report={report} /> : null}
+      {!usingMockManifest && report ? (
+        <p className="mt-8 border-t border-parchment/10 pt-4 text-xs leading-6 text-parchment/50">
+          Walrus and Arc are read directly from public nodes. Morse revisions are read through the verifier’s read-only proxy
+          when it is reachable; otherwise check the Morse publication directly.
+        </p>
+      ) : null}
     </div>
   );
 }

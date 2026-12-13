@@ -50,15 +50,15 @@ export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
     return <section className="text-parchment/70">Unknown shard.</section>;
   }
 
-  const brokenLabel = state?.status === "BROKEN" ? (state.mortal ? "Expired" : "Released") : state?.status ?? "Checking";
+  const brokenLabel = state?.status === "BROKEN" ? (state.mortal ? "Expired" : "Released") : state?.status === "RESTORED" ? "Restored in gold" : state?.status === "ALIVE" ? "Alive on Walrus" : "Reading the chain…";
   const downloadUrl = usingMockManifest ? `/art/shards/${fragment.slug}.png` : blobUrl(fragment.originalBlobId);
 
   return (
     <section className="fragment-record">
       <div>
         <div className="flex items-center justify-between gap-4">
-          <p className="room-label" data-restored={state?.status === "RESTORED"}>State · {brokenLabel}</p>
-          <button className="text-[0.65rem] uppercase tracking-[0.16em] text-parchment/40 hover:text-gold disabled:opacity-40" disabled={refreshing || usingMockManifest} onClick={() => void refresh(true)} type="button">
+          <p className="room-label" data-restored={state?.status === "RESTORED"}>{brokenLabel}</p>
+          <button className="k-mini disabled:opacity-40" disabled={refreshing || usingMockManifest} onClick={() => void refresh(true)} type="button">
             {usingMockManifest ? "Preview data" : refreshing ? "Refreshing…" : "Refresh"}
           </button>
         </div>
@@ -70,7 +70,7 @@ export function FragmentDetail({ fragmentId }: { fragmentId: number }) {
         </dl>
         {state && state.status !== "BROKEN" ? (
           <a className="room-link mt-6" download={`${fragment.slug}.png`} href={downloadUrl}>
-            Take a piece home
+            Download a copy ↓
           </a>
         ) : null}
         {error ? <p className="mt-4 text-xs text-parchment/70">{error}</p> : null}
