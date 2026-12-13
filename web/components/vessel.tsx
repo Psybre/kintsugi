@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { SeamVerification } from "@/components/seam-verification";
 import { readLiveFragmentStates } from "@/lib/live-state";
-import { manifest, usingMockManifest } from "@/lib/manifest-data";
+import { blobUrl, manifest, usingMockManifest } from "@/lib/manifest-data";
+import { story } from "@/lib/story-facts";
 import polygonData from "@/public/art/polygons.json";
 
 interface FragmentPolygon {
@@ -60,8 +61,10 @@ function points(polygon: [number, number][]): string {
 
 const artworkFrame = "150 250 910 810";
 
+// Seam weight comes from the reward that was paid. The pool resets to 0 after a release, so the
+// known payout of the documented rescue is used for that shard.
 function seamWidth(pool: string): number {
-  return 3 + Math.log2(Number(pool) + 1) * 4;
+  return 5 + Math.log2(Number(pool) + 1) * 5;
 }
 
 function crackPath(fragment: FragmentPolygon): string {
@@ -109,19 +112,36 @@ export function Vessel() {
   if (!selected) return <p>No artwork fragments are available.</p>;
 
   const stored = fragments.filter((fragment) => fragment.published).length;
+  const label = (f: FragmentView) =>
+    !f.published ? "Drawn, not stored" : f.status === "BROKEN" ? (f.breakReason === "EXPIRED" ? "Expired" : "Broken") : f.status === "Checking" ? "Reading chain…" : f.status === "RESTORED" ? "Restored" : "Alive";
+  const tone = (f: FragmentView) => (!f.published ? "drawn" : f.status === "RESTORED" ? "gold" : f.status === "BROKEN" ? "red" : f.status === "ALIVE" ? "green" : "quiet");
+  const pad = (id: number) => String(id).padStart(2, "0");
 
   return (
-    <section className="gallery-room" aria-labelledby="artwork-title">
-      <ol className="gallery-premise">
-        <li><span>01</span>A shard dies when its Walrus lease ends.</li>
-        <li><span>02</span>Someone who kept the exact copy can bring it back.</li>
-        <li><span>03</span>Arc pays in USDC only if those bytes match.</li>
-      </ol>
-      <figure className="gallery-object">
-        <div className="gallery-stage">
+    <section className="g-room" aria-labelledby="artwork-title">
+      <header className="g-head">
+        <div>
+          <p className="k-eyebrow">Gallery · Kintsugi #1</p>
+          <h1 className="g-title" id="artwork-title">The vessel</h1>
+          <p className="g-sub">
+            Twelve shards, one artwork. {stored === 1 ? "One shard is" : `${stored} shards are`} stored on Walrus {manifest.network} and can really die.
+            Hover any piece; open the live one to inspect its seam.
+          </p>
+        </div>
+        <ul className="g-legend" aria-label="Legend">
+          <li data-tone="green">Alive on Walrus</li>
+          <li data-tone="red">Broken: waiting for a rescuer</li>
+          <li data-tone="gold">Restored with a gold seam</li>
+          <li data-tone="drawn">Drawn, not stored</li>
+        </ul>
+      </header>
+
+      <div className="g-grid">
+        <figure className="g-stage">
+          <div aria-hidden="true" className="g-stage-glow" />
           <svg
-            aria-label="Kintsugi vessel. Shard 07 is stored. The other eleven pieces are drawn and not yet on Walrus."
-            className="gallery-art"
+            aria-label={`Kintsugi vessel. ${stored} of 12 shards stored on Walrus.`}
+            className="g-art"
             viewBox={artworkFrame}
           >
             <defs>
@@ -137,31 +157,28 @@ export function Vessel() {
             </defs>
             {fragments.map((fragment) => (
               <g
-                aria-label={`Shard ${fragment.id}, ${(fragment.breakReason ?? fragment.status).toLowerCase()}`}
-                className="gallery-piece"
+                aria-label={`Shard ${fragment.id}, ${label(fragment).toLowerCase()}`}
+                className="g-piece"
+                data-published={fragment.published}
+                data-selected={fragment.id === selected.id}
+                data-tone={tone(fragment)}
                 key={fragment.id}
                 onBlur={() => setHoveredId(null)}
-                onClick={() => {
-                  setSelectedId(fragment.id);
-                  if (fragment.status === "RESTORED") setVerificationOpen(true);
-                }}
+                onClick={() => setSelectedId(fragment.id)}
                 onFocus={() => setHoveredId(fragment.id)}
                 onMouseEnter={() => setHoveredId(fragment.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    setSelectedId(fragment.id);
-                    if (fragment.status === "RESTORED") setVerificationOpen(true);
-                  }
+                  if (event.key === "Enter" || event.key === " ") setSelectedId(fragment.id);
                 }}
               >
                 {fragment.published && fragment.status === "BROKEN" ? (
                   <polygon className="gallery-void" points={points(fragment.polygon)} />
                 ) : (
                   <image
-                    className="gallery-ceramic"
+                    className="g-ceramic"
                     clipPath={`url(#shard-clip-${fragment.id})`}
                     height={fragment.bbox.h}
                     href={`/art/shards/${fragment.slug}.png`}
@@ -172,94 +189,105 @@ export function Vessel() {
                     y={fragment.bbox.y}
                   />
                 )}
-                <polygon
-                  className="gallery-hit"
-                  points={points(fragment.polygon)}
-                />
-                {fragment.status === "BROKEN" ? (
-                  <path className="kintsugi-crack" d={crackPath(fragment)} />
-                ) : null}
-                {fragment.status === "RESTORED" ? (
+                <polygon className="g-hit" points={points(fragment.polygon)} />
+                {fragment.status === "BROKEN" ? <path className="kintsugi-crack" d={crackPath(fragment)} /> : null}
+                {fragment.status === "RESTORED" ? (() => { const w = seamWidth(fragment.id === story.shardId && Number(fragment.pool) === 0 ? story.paid : fragment.pool); return (
                   <>
                     <mask id={`shard-surface-${fragment.id}`} style={{ maskType: "alpha" }}>
                       <use href={`#shard-art-${fragment.id}`} />
                     </mask>
                     <g aria-hidden="true" className="kintsugi-seam" mask={`url(#shard-surface-${fragment.id})`}>
-                      <polygon className="seam-shadow" points={points(fragment.polygon)} strokeWidth={seamWidth(fragment.pool) + 1.5} />
+                      <polygon className="g-seam-halo" points={points(fragment.polygon)} strokeWidth={w * 3.2} />
+                      <polygon className="seam-shadow" points={points(fragment.polygon)} strokeWidth={w + 1.5} />
                       <g filter="url(#seam-grain)">
-                        <polygon className="seam-metal" points={points(fragment.polygon)} strokeWidth={seamWidth(fragment.pool)} />
-                        <polygon className="seam-edge" points={points(fragment.polygon)} strokeWidth={seamWidth(fragment.pool) * 0.45} />
+                        <polygon className="seam-metal" points={points(fragment.polygon)} strokeWidth={w} />
+                        <polygon className="seam-edge" points={points(fragment.polygon)} strokeWidth={w * 0.45} />
                       </g>
-                      <polygon className="seam-glint" pathLength={100} points={points(fragment.polygon)} strokeWidth={seamWidth(fragment.pool) * 0.55} />
+                      <polygon className="seam-glint" pathLength={100} points={points(fragment.polygon)} strokeWidth={w * 0.55} />
                     </g>
                   </>
-                ) : null}
+                ); })() : null}
               </g>
             ))}
           </svg>
-          {hovered ? (
-            <div className="gallery-note">
-              <span className="text-gold">Shard {String(hovered.id).padStart(2, "0")}</span>
-              <span className="mx-2 text-parchment/25">·</span>
-              <span className="text-parchment/65">{hovered.published ? (hovered.breakReason ?? (hovered.endEpoch === undefined ? hovered.status : `ends at epoch ${hovered.endEpoch}`)) : "Not stored on Walrus"}</span>
-            </div>
-          ) : null}
-        </div>
-        <figcaption className="gallery-caption">
-          <p className="room-label">Kintsugi #1</p>
-          <h1 id="artwork-title">Walrus forgets.<br />People remember.</h1>
-        </figcaption>
-      </figure>
+          <figcaption className="g-note" data-show={!!hovered}>
+            {hovered ? (
+              <>
+                <span className="g-note-id">Shard {pad(hovered.id)}</span>
+                <span className="g-note-dot" data-tone={tone(hovered)} />
+                <span>
+                  {label(hovered)}
+                  {hovered.published && hovered.endEpoch !== undefined && hovered.status !== "BROKEN" ? ` · ends at epoch ${hovered.endEpoch}` : ""}
+                </span>
+              </>
+            ) : null}
+          </figcaption>
+        </figure>
 
-      <aside className="gallery-record" aria-label="Shard details">
-        {manifest.network === "mainnet" ? (
-          <p className="gallery-provenance">
-            Shard {String(fragments.find((fragment) => fragment.published)?.id ?? 7).padStart(2, "0")} is on Walrus mainnet. The other {12 - stored} are drawn here and were not stored. Rewards are on Arc testnet.
-          </p>
-        ) : null}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="font-serif text-3xl text-parchment">Shard {String(selected.id).padStart(2, "0")}</h2>
+        <aside className="g-card k-card" aria-label="Shard details" key={selected.id}>
+          <div className="g-card-top">
+            <div className="g-thumb" data-tone={tone(selected)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="" src={`/art/shards/${selected.slug}.png`} />
+            </div>
+            <div>
+              <p className="g-card-kicker">Shard {pad(selected.id)} of 12</p>
+              <h2 className="g-card-title">{selected.published ? `Shard ${pad(selected.id)}` : "A drawn piece"}</h2>
+              <span className="g-badge" data-tone={tone(selected)}>{label(selected)}</span>
+            </div>
           </div>
-          <span className="room-label" data-restored={selected.status === "RESTORED"}>
-            {selected.published ? (selected.status === "BROKEN" ? selected.breakReason : selected.status) : "Not stored"}
-          </span>
-        </div>
-        {selected.published ? (
-          <dl className="mt-3 divide-y divide-parchment/10 text-sm">
-            <div className="flex justify-between py-4"><dt className="text-parchment/45">Death epoch</dt><dd>{selected.endEpoch ?? "—"}</dd></div>
-            <div className="flex justify-between py-4"><dt className="text-parchment/45">Rescue pool</dt><dd>{selected.pool} USDC</dd></div>
-            <div className="flex justify-between py-4"><dt className="text-parchment/45">Patrons</dt><dd>{selected.patrons}</dd></div>
-          </dl>
-        ) : (
-          <p className="gallery-provenance">This piece is part of the drawing. It has not been uploaded to Walrus.</p>
-        )}
-        <button className="gallery-refresh" disabled={refreshing || usingMockManifest} onClick={() => void loadLiveState(true)} type="button">
-          {usingMockManifest ? "Preview data" : refreshing ? "Refreshing…" : "Refresh network state"}
-        </button>
-        {selected.published ? (
-          <Link
-            className="room-link"
-            href={`/fragment/${selected.id}`}
-          >
-            Open shard
-          </Link>
-        ) : null}
-        {selected.published && selected.status === "RESTORED" ? (
-          <button
-            className="room-link room-link-gold"
-            onClick={() => setVerificationOpen(true)}
-            type="button"
-          >
-            Verify gold seam
-          </button>
-        ) : null}
-      </aside>
+
+          {selected.published ? (
+            <>
+              <dl className="g-facts">
+                <div><dt>Storage ends</dt><dd>epoch {selected.endEpoch ?? "—"}</dd></div>
+                <div><dt>Rescue pool</dt><dd>{selected.pool} <small>USDC</small></dd></div>
+                <div><dt>Patrons</dt><dd>{selected.patrons}</dd></div>
+                <div><dt>Network</dt><dd>Walrus {manifest.network}</dd></div>
+              </dl>
+
+              <ol className="g-timeline" aria-label="Life of this shard">
+                <li data-done="true"><b>Stored</b><span>Morse revision 0 on Walrus</span></li>
+                <li data-done={selected.status === "BROKEN" || selected.status === "RESTORED"}><b>Broken</b><span>storage deleted or expired</span></li>
+                <li data-done={selected.status === "RESTORED"} data-gold={selected.status === "RESTORED"}><b>Restored</b><span>same blob ID, new revision, paid on Arc</span></li>
+              </ol>
+
+              <div className="g-actions">
+                {selected.status === "RESTORED" ? (
+                  <button className="k-btn k-btn-gold" onClick={() => setVerificationOpen(true)} type="button">
+                    <span>Verify the gold seam</span>
+                  </button>
+                ) : null}
+                <Link className="k-btn k-btn-ghost" href={`/fragment/${selected.id}`}>
+                  <span>{selected.status === "BROKEN" ? "Return this shard" : "Sponsor & details"}</span> <span aria-hidden="true">→</span>
+                </Link>
+                {selected.status !== "BROKEN" ? (
+                  <a className="g-download" download={`${selected.slug}.png`} href={blobUrl(selected.originalBlobId)} rel="noreferrer" target="_blank">
+                    Take a copy home ↓
+                  </a>
+                ) : null}
+              </div>
+              <button className="g-refresh" disabled={refreshing || usingMockManifest} onClick={() => void loadLiveState(true)} type="button">
+                {usingMockManifest ? "Preview data" : refreshing ? "Reading Walrus, Sui and Arc…" : "↻ Refresh live state"}
+              </button>
+            </>
+          ) : (
+            <p className="g-drawn">
+              This piece is part of the drawing, but it was never uploaded to Walrus, so it cannot die or be rescued.
+              In this submission only shard {pad(fragments.find((f) => f.published)?.id ?? 7)} lives on chain.
+              <button className="g-jump" onClick={() => setSelectedId(fragments.find((f) => f.published)?.id ?? 7)} type="button">
+                Show the live shard →
+              </button>
+            </p>
+          )}
+        </aside>
+      </div>
+
       {verificationOpen ? (
-        <div aria-label="Gold seam verification" aria-modal="true" className="seam-overlay" role="dialog">
-          <div className="seam-dossier">
+        <div aria-label="Gold seam verification" aria-modal="true" className="seam-overlay g-overlay" role="dialog" onClick={(e) => e.target === e.currentTarget && setVerificationOpen(false)}>
+          <div className="seam-dossier g-dossier">
             <div className="mb-5 flex justify-end">
-              <button className="text-xs uppercase tracking-[0.18em] text-parchment/55 hover:text-gold" onClick={() => setVerificationOpen(false)} type="button">
+              <button className="text-xs uppercase tracking-[0.18em] text-parchment/70 hover:text-gold" onClick={() => setVerificationOpen(false)} type="button">
                 Close ×
               </button>
             </div>
