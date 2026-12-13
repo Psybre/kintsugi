@@ -1,0 +1,38 @@
+{
+  "data": {
+    "object": {
+      "asMoveObject": {
+        "contents": {
+          "type": {
+            "repr": "0x4fc7af5d1e19f96e5fab4e677948214eec35e238b252a106c7d5036dcebdcae2::publication::Publication"
+          },
+          "json": {
+            "id": "0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e",
+            "name": "Kintsugi",
+            "slug": "kintsugi-psybre-main",
+            "collections": {
+              "contents": [
+                {
+                  "key": "shards",
+                  "value": {
+                    "name": "shards",
+                    "storage_mode": 0,
+                    "next_entry_id": "1",
+                    "entries": {
+                      "id": "0x7123da888416e4089ee6f9b6d9cdbce3abec33367502369ac0cc4c496cb36071",
+                      "size": "1"
+                    }
+                  }
+                }
+              ]
+            },
+            "revoked_publisher_caps": {
+              "id": "0xba3631e1aa030618c31e3793e0ad4ec034be65a334051a95bd791c08c117e9ec",
+              "size": "0"
+            }
+          }
+        }
+      }
+    }
+  }
+}

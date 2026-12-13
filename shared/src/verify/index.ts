@@ -8,6 +8,7 @@ import type { VerificationCheck, VerificationReport } from "../types";
 import { findLatestLog, getLogsChunked } from "./logs";
 import { getBlobObject, getWalrusEpoch, SUI_GRAPHQL, type SuiBlobObject } from "./sui";
 export * from "./sui";
+export { suiMorseReader } from "./morse-sui";
 export { findLatestLog, getLogsChunked, withRetry } from "./logs";
 export * from "./state";
 

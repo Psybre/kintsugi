@@ -1,0 +1,44 @@
+{
+  "data": {
+    "multiGetDynamicFields": [
+      {
+        "name": { "type": { "repr": "u64" }, "json": "0" },
+        "value": {
+          "__typename": "MoveValue",
+          "type": {
+            "repr": "0x4fc7af5d1e19f96e5fab4e677948214eec35e238b252a106c7d5036dcebdcae2::entry::Entry"
+          },
+          "json": {
+            "name": "shard-07",
+            "revisions": [
+              {
+                "blob_ref": {
+                  "@variant": "Blob",
+                  "pos0": "0x7402604759468c64bd86ed834bac60b0974e2739376a10723ea856abf2696f12"
+                },
+                "content_type": "image/png",
+                "encrypted": false,
+                "access_policy": 0,
+                "seal_id": null,
+                "author": "0xdf4cd480d234564fada469662064d98dc42b6097a97840caecf8dd616fdf66af"
+              },
+              {
+                "blob_ref": {
+                  "@variant": "Blob",
+                  "pos0": "0x55d28f3d1f210def0fc310e63ceae3bc21bc325b3d370560b31e4ba0a3d5b410"
+                },
+                "content_type": "image/png",
+                "encrypted": false,
+                "access_policy": 0,
+                "seal_id": null,
+                "author": "0xdf4cd480d234564fada469662064d98dc42b6097a97840caecf8dd616fdf66af"
+              }
+            ],
+            "draft_head": null,
+            "public_head": "1"
+          }
+        }
+      }
+    ]
+  }
+}
