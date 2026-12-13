@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { short, story } from "@/lib/story-facts";
@@ -7,7 +8,7 @@ export function SiteFooter() {
     <footer className="k-footer">
       <div className="k-footer-inner">
         <div>
-          <p className="k-footer-brand">Kintsugi</p>
+          <Image alt="Kintsugi" className="k-footer-logo" height={168} src="/brand/kintsugi-logo.png" width={720} />
           <p className="k-footer-note">A mortal artwork on Walrus, repaired by memory and rewarded on Arc. Built in Costa Rica.</p>
         </div>
         <dl className="k-footer-facts">

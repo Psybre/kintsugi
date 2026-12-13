@@ -1,6 +1,7 @@
 "use client";
 
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -29,10 +30,7 @@ export function SiteHeader() {
     <header className="k-header" data-scrolled={scrolled}>
       <div className="k-header-inner">
         <Link aria-label="Kintsugi home" className="k-brand" href="/">
-          <svg aria-hidden="true" viewBox="0 0 32 32">
-            <path d="M6 9h20l-2.4 13.2A4 4 0 0 1 19.7 25.5h-7.4a4 4 0 0 1-3.9-3.3Z" />
-            <path className="k-brand-seam" d="M15 9l2.2 5.5-3 3.2 2.4 7.8" />
-          </svg>
+          <Image alt="" aria-hidden="true" className="k-brand-mark" height={128} priority src="/brand/kintsugi-mark.png" width={141} />
           <span className="k-brand-word">Kintsugi</span>
         </Link>
         <nav aria-label="Main" className="k-nav">

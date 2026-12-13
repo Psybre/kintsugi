@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/kintsugi-logo.png">
+    <img alt="Kintsugi" src="docs/brand/kintsugi-logo-on-light.png" width="420">
+  </picture>
+</p>
+
 # Kintsugi
 
 > **Walrus forgets. People remember. Arc pays the ones who remembered.**
