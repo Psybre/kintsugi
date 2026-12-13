@@ -1,6 +1,6 @@
 "use client";
 
-import { morseReaderFor, verifyFragment, type VerificationReport } from "@kintsugi/shared";
+import { SUI_GRAPHQL, morseReaderFor, suiMorseReader, verifyFragment, type VerificationReport } from "@kintsugi/shared";
 import { useEffect, useState } from "react";
 
 import { VerificationPanel } from "@/components/verification-panel";
@@ -28,16 +28,16 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
       return;
     }
     const controller = new AbortController();
-    // Local dev without the env var still finds the restorer; a public page never calls a localhost URL.
-    const proxyUrl = process.env.NEXT_PUBLIC_RESTORER_URL
-      ?? (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:8787" : undefined);
+    // A configured restorer proxy is used when this page can reach it. Otherwise Morse is read from Sui.
+    const proxyUrl = process.env.NEXT_PUBLIC_RESTORER_URL;
     setLoading(true);
     setError(undefined);
     setReport(undefined);
     void verifyFragment({
       ...publicStateContext,
       fragment,
-      morse: morseReaderFor(proxyUrl, window.location.hostname),
+      morse: morseReaderFor(proxyUrl, window.location.hostname)
+        ?? suiMorseReader({ graphqlUrl: SUI_GRAPHQL[manifest.network], publicationId: manifest.publicationId }),
       morsePublicationId: manifest.publicationId,
       signal: controller.signal,
     }).then((result) => {
@@ -58,8 +58,8 @@ export function SeamVerification({ fragmentId }: { fragmentId: number }) {
       {report?.fragmentId === fragmentId ? <VerificationPanel report={report} /> : null}
       {!usingMockManifest && report ? (
         <p className="mt-8 border-t border-parchment/10 pt-4 text-xs leading-6 text-parchment/50">
-          Walrus and Arc are read directly from public nodes. Morse revisions are read through the verifier’s read-only proxy
-          when it is reachable; otherwise check the Morse publication directly.
+          Walrus, Arc and Morse are read in the browser. Morse revisions come from the publication on Sui.
+          A local verifier proxy is used instead when this page can reach it.
         </p>
       ) : null}
     </div>
