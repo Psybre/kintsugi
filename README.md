@@ -90,7 +90,7 @@ After the cycle the pool for shard 07 is 0 and `restorations(7)` is 1. The same 
 4. Open the [payout transaction](https://testnet.arcscan.app/tx/0xaedeb5a419a76db98cbc1d2a9ca80401661c84f5b4c24f73bef01719f12c2733). The `Mended` event carries the rescuer, the amount, the patron count, the cycle and the **same blob ID** in bytes32 form.
 5. Read Morse directly: publication `0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e`, entry `0`. Revision 0 points to the deleted object, revision 1 to the restored one.
 
-> The public site marks the Morse check as **"not available"** on purpose. The Morse reader runs in the local verifier, which holds keys and is not deployed. The app prefers saying "not available" to showing a check it did not perform. The Morse publication itself is the independent check.
+> The public site reads Morse in the browser, from the publication object on Sui, with no verifier and no key. Revision 0 and revision 1 are dynamic fields of the `shards` collection. If Sui cannot be reached, that check says "not available" instead of failing the repair.
 
 To reproduce the blob ID yourself: `walrus --context mainnet blob-id art/out/shards/shard-07.png` returns `aDIt_lAeQMZlFyPEVkwAaM-qk74ycmsMILiGZG5zwyg`. The art generator is deterministic (`pnpm --filter art generate` produces byte-identical files; SHA-256 of `shard-07.png` is `e2230453…7eff99`).
 
@@ -265,7 +265,7 @@ Removing the verifier from the payment path is the first item on the roadmap.
 - **One live shard out of twelve.** Walrus testnet was stuck in an epoch change (epoch 609) for the whole weekend and refused every store. Rather than show a full vessel on a network that would not take the bytes, the project moved storage to mainnet and published one shard there. The other eleven are deterministic files in the repository and are drawn, not stored. The site says so.
 - **The break was a deletion, not a lease running out.** Walrus mainnet epochs last two weeks, so a natural death could not happen inside the challenge. The status rule already treats an expired lease as broken.
 - **Aggregators can keep serving bytes after a delete.** The app trusts the Sui object over the cache.
-- **Morse is read through the verifier** and is therefore "not available" on the public deployment. The publication can be read directly.
+- **Morse is read in the browser** from Sui GraphQL, the same way Walrus blob objects are. No key and no verifier are required. If that read fails, the check says "not available".
 - **Arc testnet RPC limits** log queries. The app retries and searches from the tip, and a public RPC can still rate-limit heavy use.
 
 ---
