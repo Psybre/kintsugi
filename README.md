@@ -11,11 +11,11 @@
 
 [![ci](https://github.com/Psybre/kintsugi/actions/workflows/ci.yml/badge.svg)](https://github.com/Psybre/kintsugi/actions/workflows/ci.yml)
 
-**Kintsugi is an artwork that can really die, and a repair that nobody can fake.** A vessel is generated in code and cut into twelve shards. Each shard is a file on Walrus, published through Morse, with a public date of death. When a shard's storage disappears, anyone who kept the exact bytes can bring it back. The blob ID proves the returned file is the original. Morse appends the return as a new revision without erasing the old one. A contract on Arc pays the patrons' USDC pool to the rescuer, and **only** if the returned blob ID equals the one registered for that shard. The repair is drawn in gold.
+**Kintsugi is an artwork that can really die, and a repair that nobody can fake.** A vessel is generated in code and cut into twelve shards. Each shard is meant to live as a file on Walrus, published through Morse, with a public date of death (shard 07 is live on mainnet today). When a shard's storage disappears, anyone who kept the exact bytes can bring it back. The blob ID proves the returned file is the original. Morse appends the return as a new revision without erasing the old one. A contract on Arc pays the patrons' USDC pool to the rescuer, and **only** if the returned blob ID equals the one registered for that shard. The repair is drawn in gold.
 
 This is not a mock-up. **Shard 07 was stored on Walrus mainnet, pledged on Arc, deleted, returned, and paid on 12 December 2026.** Every step is a public record linked below, and the web app checks those records from your browser.
 
-**Live app:** https://kintsugi-iota-three.vercel.app · **Video:** see the submission form · **Arc contract:** [`0xa6A6…4E46`](https://testnet.arcscan.app/address/0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46)
+**Live app:** https://kintsugi-iota-three.vercel.app · **Video:** https://youtu.be/nL-A9Efu8xg · **Arc contract:** [`0xa6A6…4E46`](https://testnet.arcscan.app/address/0xa6A6A1608f53cf15091C4b23B6777E70D70f4E46)
 
 ---
 
@@ -35,7 +35,7 @@ This is not a mock-up. **Shard 07 was stored on Walrus mainnet, pledged on Arc, 
 12. [What we promise, and what we do not](#12-what-we-promise-and-what-we-do-not)
 13. [Limitations](#13-limitations)
 14. [Roadmap](#14-roadmap)
-15. [Why Kintsugi should win](#15-why-kintsugi-should-win)
+15. [What sets it apart](#15-what-sets-it-apart)
 16. [Run it locally](#16-run-it-locally)
 17. [Repository map](#17-repository-map)
 18. [Prior art](#18-prior-art)
@@ -46,7 +46,7 @@ This is not a mock-up. **Shard 07 was stored on Walrus mainnet, pledged on Arc, 
 
 | Question | Short answer |
 |---|---|
-| What is it? | A generative artwork in twelve shards. Each shard is a Walrus blob behind a Morse entry. Shards can die, be returned by whoever kept them, and be repaired in gold paid by patrons in USDC on Arc. |
+| What is it? | A generative artwork in twelve shards. Each shard is designed as a Walrus blob behind a Morse entry; shard 07 is live on mainnet. Shards can die, be returned by whoever kept them, and be repaired in gold paid by patrons in USDC on Arc. |
 | What is new? | It uses two Walrus properties as the medium: **storage is a lease with a public end**, and **the blob ID is derived from the content**. Loss is real, and authenticity needs no oracle. |
 | Is it working? | Yes. One complete cycle (store → pledge → break → return → pay) ran on Walrus **mainnet** and Morse **mainnet**, with the payout on the Arc **testnet** contract. Links in [§3](#3-the-evidence-one-full-cycle-on-chain). |
 | Can I check it without trusting you? | Yes. The verification page reads all three layers directly from the browser: Walrus (aggregator and Sui GraphQL), Morse (the publication object on Sui) and Arc (RPC logs). No wallet, no key, no server of ours. Every check links to a public explorer. |
@@ -65,7 +65,7 @@ This is not a mock-up. **Shard 07 was stored on Walrus mainnet, pledged on Arc, 
 | Store content on Walrus through Morse | ✅ Done, on **mainnet** | Morse publication [`0x4c5a…af6e`](https://suiscan.xyz/mainnet/object/0x4c5a11ea2b3a1c4122cd1786e68069c5e5759827441593d6be45c2f5f2e9af6e), collection `shards`, entry `0`, revisions `0` and `1` |
 | Make Arc and Walrus work together | ✅ Done | The Arc contract stores each shard's Walrus blob ID and refuses to pay for any other. The app decides "broken" from Walrus and Sui, and draws the seam from the Arc `Mended` event. Neither half works alone ([§7](#7-why-it-needs-walrus-morse-and-arc-together)). |
 | Public, verifiable proof | ✅ Done | [§4](#4-verify-it-in-two-minutes-without-a-wallet): no wallet needed |
-| Video of 2 minutes or less | ✅ | Linked in the submission |
+| Video of 2 minutes or less | ✅ | [youtu.be/nL-A9Efu8xg](https://youtu.be/nL-A9Efu8xg) |
 | Mainnet | ◐ Partial, stated plainly | Storage and history are on Walrus and Morse **mainnet**. The reward contract is on **Arc testnet**; Arc mainnet was not deployed, to avoid spending real USDC without approval. |
 
 ---
@@ -291,7 +291,7 @@ Ordered by impact.
 
 ---
 
-## 15. Why Kintsugi should win
+## 15. What sets it apart
 
 - **It uses what is unique about Walrus.** Expiring leases and content-derived IDs are not incidental here; they are the artwork. Without Walrus the idea does not exist.
 - **Arc and Walrus are coupled in the contract itself.** The Arc contract stores a Walrus identifier and refuses to move USDC for any other. That is integration at the level of guarantees, not a payment button next to an upload.
