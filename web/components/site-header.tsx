@@ -16,7 +16,11 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      document.documentElement.style.setProperty("--k-progress", max > 0 ? (window.scrollY / max).toFixed(4) : "0");
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -29,7 +33,7 @@ export function SiteHeader() {
             <path d="M6 9h20l-2.4 13.2A4 4 0 0 1 19.7 25.5h-7.4a4 4 0 0 1-3.9-3.3Z" />
             <path className="k-brand-seam" d="M15 9l2.2 5.5-3 3.2 2.4 7.8" />
           </svg>
-          <span>KINTSUGI</span>
+          <span className="k-brand-word">Kintsugi</span>
         </Link>
         <nav aria-label="Main" className="k-nav">
           {links.map((link) => {
@@ -45,6 +49,8 @@ export function SiteHeader() {
           <ConnectButton accountStatus="address" chainStatus="icon" label="Connect wallet" showBalance={false} />
         </div>
       </div>
+      <span aria-hidden="true" className="k-header-rule" />
+      <span aria-hidden="true" className="k-header-progress" />
     </header>
   );
 }

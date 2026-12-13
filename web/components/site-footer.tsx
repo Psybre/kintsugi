@@ -7,16 +7,16 @@ export function SiteFooter() {
     <footer className="k-footer">
       <div className="k-footer-inner">
         <div>
-          <p className="k-footer-brand">KINTSUGI</p>
+          <p className="k-footer-brand">Kintsugi</p>
           <p className="k-footer-note">A mortal artwork on Walrus, repaired by memory and rewarded on Arc. Built in Costa Rica.</p>
         </div>
         <dl className="k-footer-facts">
           <div>
-            <dt>Rescue contract · Arc testnet</dt>
+            <dt>Rescue contract, Arc testnet</dt>
             <dd><a href={story.contractUrl} rel="noreferrer" target="_blank">{short(story.contract, 8, 6)} ↗</a></dd>
           </div>
           <div>
-            <dt>Morse publication · mainnet</dt>
+            <dt>Morse publication, mainnet</dt>
             <dd><code>{short(story.publicationId, 8, 6)}</code></dd>
           </div>
           <div>

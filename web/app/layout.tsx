@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { Cormorant_Garamond, Inter, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans, Newsreader, Shippori_Mincho } from "next/font/google";
 
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
@@ -11,9 +11,11 @@ import "./globals.css";
 import "./landing.css";
 
 // Open-licensed (OFL) faces, self-hosted at build time by next/font.
-const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500", "600"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+const display = Newsreader({ subsets: ["latin"], axes: ["opsz"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
+const sans = Instrument_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-sans", display: "swap" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+// Only the few kanji on the page are fetched (unicode-range chunks), so it is not preloaded.
+const mincho = Shippori_Mincho({ weight: ["500"], variable: "--font-mincho", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Kintsugi", template: "%s · Kintsugi" },
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html className={`${display.variable} ${sans.variable} ${mono.variable}`} lang="en">
+    <html className={`${display.variable} ${sans.variable} ${mono.variable} ${mincho.variable}`} lang="en">
       <body>
         <Providers>
           <SiteHeader />
