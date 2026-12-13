@@ -1,18 +1,49 @@
+"use client";
+
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+
+const links = [
+  { href: "/", label: "Story" },
+  { href: "/gallery", label: "Gallery" },
+  { href: "/verify/7", label: "Verify" },
+  { href: "/history", label: "History" },
+];
 
 export function SiteHeader() {
+  const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   return (
-    <header className="room-header grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-4 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-6">
-      <Link href="/" className="font-serif text-lg tracking-[0.14em] text-parchment sm:text-xl">
-        KINTSUGI
-      </Link>
-      <nav aria-label="Gallery" className="room-label order-last col-span-2 flex gap-5 py-1 sm:order-none sm:col-span-1">
-        <Link className="hover:text-gold" href="/">Artwork</Link>
-        <Link className="hover:text-gold" href="/history">History</Link>
-      </nav>
-      <div className="wallet-label justify-self-end">
-        <ConnectButton accountStatus="address" chainStatus="icon" showBalance={false} />
+    <header className="k-header" data-scrolled={scrolled}>
+      <div className="k-header-inner">
+        <Link aria-label="Kintsugi home" className="k-brand" href="/">
+          <svg aria-hidden="true" viewBox="0 0 32 32">
+            <path d="M6 9h20l-2.4 13.2A4 4 0 0 1 19.7 25.5h-7.4a4 4 0 0 1-3.9-3.3Z" />
+            <path className="k-brand-seam" d="M15 9l2.2 5.5-3 3.2 2.4 7.8" />
+          </svg>
+          <span>KINTSUGI</span>
+        </Link>
+        <nav aria-label="Main" className="k-nav">
+          {links.map((link) => {
+            const active = link.href === "/" ? pathname === "/" : pathname?.startsWith(link.href.replace(/\/7$/, ""));
+            return (
+              <Link aria-current={active ? "page" : undefined} className="k-nav-link" data-active={active} href={link.href} key={link.href}>
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="k-wallet">
+          <ConnectButton accountStatus="address" chainStatus="icon" label="Connect wallet" showBalance={false} />
+        </div>
       </div>
     </header>
   );

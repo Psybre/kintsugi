@@ -11,8 +11,9 @@ export default {
         parchment: "#eadfc8",
       },
       fontFamily: {
-        serif: ["Iowan Old Style", "Baskerville", "Times New Roman", "serif"],
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        serif: ["var(--font-display)", "Iowan Old Style", "Baskerville", "serif"],
+        sans: ["var(--font-sans)", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       boxShadow: {
         gold: "0 0 26px rgba(212, 175, 55, 0.2)",

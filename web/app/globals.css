@@ -9,7 +9,7 @@
   --metal: #d4af37;
   --rule: rgb(234 223 200 / 20%);
   --quiet: rgb(234 223 200 / 66%);
-  --serif: "Iowan Old Style", Baskerville, "Times New Roman", serif;
+  --serif: var(--font-display), "Iowan Old Style", Baskerville, serif;
   background: var(--room);
 }
 
@@ -20,6 +20,7 @@ html { min-width: 320px; background: #090707; }
 body {
   min-height: 100vh;
   margin: 0;
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--bone);
   background: var(--room);
 }
