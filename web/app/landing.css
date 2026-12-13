@@ -135,7 +135,7 @@ body::after {
 .k-kicker { display: inline-flex; align-items: center; gap: 0.8rem; color: var(--k-paper-3); font-size: 0.86rem; letter-spacing: 0.01em; }
 .k-kicker::before { content: ""; width: 2.2rem; height: 1px; background: var(--k-gold); }
 .k-h1 {
-  font: 300 clamp(3.2rem, 7vw, 7.2rem) / 0.94 var(--k-display);
+  font: 300 clamp(3.2rem, 7vw, 7.2rem) / 1.05 var(--k-display);
   font-variation-settings: "opsz" 72;
   letter-spacing: -0.035em;
   color: var(--k-paper);
@@ -151,13 +151,11 @@ body::after {
 .k-h2 em, .k-h1 em { font-style: italic; color: var(--k-paper-2); }
 .k-leaf {
   font-style: italic;
-  background: var(--k-leaf);
-  background-size: 200% 100%;
-  background-position: 30% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  padding-right: 0.08em;
+  letter-spacing: -0.02em;
+  color: var(--k-gold);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0.04em 0.16em 0.12em 0.2em;
 }
 .k-lede { max-width: 31rem; color: var(--k-paper-2); font-size: clamp(1.02rem, 1.2vw, 1.12rem); line-height: 1.7; }
 .k-body { max-width: 36rem; color: var(--k-paper-2); font-size: 1.02rem; line-height: 1.75; }
@@ -165,7 +163,7 @@ body::after {
 .k-struck { color: var(--k-paper-3); text-decoration: line-through; text-decoration-color: var(--k-red); text-decoration-thickness: 1px; }
 
 /* Line-mask reveal for display type */
-.k-lines > span { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.k-lines > span { display: block; overflow: hidden; padding: 0.06em 0.22em 0.28em; margin: 0 -0.22em -0.16em; }
 .k-lines > span > span { display: block; transform: translateY(110%); transition: transform 1.3s var(--k-ease-out); transition-delay: calc(var(--k-delay, 0ms) + var(--l, 0) * 110ms); }
 [data-visible="true"] .k-lines > span > span, .k-lines[data-visible="true"] > span > span { transform: none; }
 
