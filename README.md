@@ -42,11 +42,11 @@ This is not a mock-up. **Shard 07 was stored on Walrus mainnet, pledged on Arc, 
 | What is it? | A generative artwork in twelve shards. Each shard is a Walrus blob behind a Morse entry. Shards can die, be returned by whoever kept them, and be repaired in gold paid by patrons in USDC on Arc. |
 | What is new? | It uses two Walrus properties as the medium: **storage is a lease with a public end**, and **the blob ID is derived from the content**. Loss is real, and authenticity needs no oracle. |
 | Is it working? | Yes. One complete cycle (store → pledge → break → return → pay) ran on Walrus **mainnet** and Morse **mainnet**, with the payout on the Arc **testnet** contract. Links in [§3](#3-the-evidence-one-full-cycle-on-chain). |
-| Can I check it without trusting you? | Yes. The verification page reads Walrus (aggregator), Sui (GraphQL) and Arc (RPC logs) directly from the browser. Every check links to a public explorer. |
+| Can I check it without trusting you? | Yes. The verification page reads all three layers directly from the browser: Walrus (aggregator and Sui GraphQL), Morse (the publication object on Sui) and Arc (RPC logs). No wallet, no key, no server of ours. Every check links to a public explorer. |
 | How does USDC move on Arc? | Patrons call `fund` to pledge into a per-shard pool. The verifier calls `release`, which pays the whole pool to the rescuer and reverts with `BlobMismatch` unless the returned blob ID equals the registered one. |
 | How is content stored on Walrus through Morse? | Each shard is a public Morse entry in a blob-mode collection. A restoration is published as the next revision of the **same** entry; revision 0 is never deleted. |
 | What is trusted? | One verifier key decides *when* to call `release`. The content check, which is what a forger would need to beat, is enforced on-chain. See [§11](#11-trust-model). |
-| How well is it tested? | **76 automated tests pass**: 22 Foundry tests on the contract (including a fuzz test), 23 on the shared verification library, 31 on the restoration pipeline. CI runs the contract tests, typechecks every package and builds the web app. |
+| How well is it tested? | **79 automated tests pass**: 22 Foundry tests on the contract (including a fuzz test), 26 on the shared verification library, 31 on the restoration pipeline. CI runs the contract tests, typechecks every package and builds the web app. |
 
 ---
 
@@ -178,6 +178,7 @@ The contract stores a **Walrus** identifier and pays in **USDC on Arc**. The app
 - Manifest schema (zod) and network definitions for Arc testnet and mainnet.
 - `readFragmentStates`: live state of every shard from the aggregator, Sui GraphQL and Arc logs, with the "chain wins over cache" rule. It follows the newest restored object.
 - `verifyFragment`: the full three-layer verification report rendered by the app.
+- `suiMorseReader`: key-less Morse reads in the browser. It finds the collection table in the publication object and reads each entry as a dynamic field, returning every revision with its Blob object and author.
 - Arc log reading built for real RPC limits: ranges under 10,000 blocks, retries with exponential backoff and jitter on HTTP 429, and a tip-first search for the latest `Mended` event. A failed read is reported as **"not available"**, never as "broken".
 
 ### Verifier (`restorer/`)
@@ -224,7 +225,7 @@ The `Mended` event deliberately records the Morse revision and the new Sui objec
 
 | Area | What was done |
 |---|---|
-| **Tests** | **76 passing.** The contract has 22 Foundry tests: registration, funding, release, wrong blob, wrong caller, empty pool, double release, second cycle, zero addresses, sweep, verifier rotation and a fuzz test that the payout equals the pool. `shared` has 23: blob ID codec against real pairs, state rules, verification report, log retries. `restorer` has 31: the happy path, foreign shard, not broken, readback mismatch, Arc failure, Arc-only retry, no second publish, no payout to another rescuer, and parsing of real `walrus` 1.62 output kept as fixtures. |
+| **Tests** | **79 passing.** The contract has 22 Foundry tests: registration, funding, release, wrong blob, wrong caller, empty pool, double release, second cycle, zero addresses, sweep, verifier rotation and a fuzz test that the payout equals the pool. `shared` has 26: blob ID codec against real pairs, state rules, verification report, log retries, and the key-less Morse reader against real GraphQL responses. `restorer` has 31: the happy path, foreign shard, not broken, readback mismatch, Arc failure, Arc-only retry, no second publish, no payout to another rescuer, and parsing of real `walrus` 1.62 output kept as fixtures. |
 | **CI** | Every push runs contract tests, typechecks all packages and builds the web app. |
 | **Real-network hardening** | Issues found on live networks were turned into code and tests: Arc RPC 429s and the 10k-block log limit, `blob-status` output without an end epoch, a deprecated Sui JSON-RPC (replaced by GraphQL), aggregator caches that outlive a delete. |
 | **Fail honestly** | A source that cannot be read becomes "not available", never a false ✓ or a false "broken". |
@@ -277,10 +278,9 @@ Ordered by impact.
 1. **Remove the trusted verifier from payments.** Let the rescuer submit the new storage object, with on-chain evidence that the old one is gone and the new one is certified. Arc's contract already gates on the blob ID; the next step is gating on the storage proof.
 2. **The full vessel.** Publish the remaining eleven shards with staggered leases, so the artwork breaks in several places and is repaired in public, one pool at a time.
 3. **Death by time.** Shards stored for a single epoch that die when the epoch changes, with no operator action.
-4. **Morse in the browser.** A key-less, read-only revision reader, so the Morse check becomes as independent as the Walrus and Arc checks.
-5. **Repeated cycles.** Break and restore the same shard again: revision 2, cycle 2, a second seam. The contract already supports it (tested).
-6. **Arc mainnet** for the reward contract.
-7. **Other media.** Music as stems, film as reels, archives, books by chapter: the same contract and pipeline with a different renderer.
+4. **Repeated cycles.** Break and restore the same shard again: revision 2, cycle 2, a second seam. The contract already supports it (tested).
+5. **Arc mainnet** for the reward contract.
+6. **Other media.** Music as stems, film as reels, archives, books by chapter: the same contract and pipeline with a different renderer.
 
 ---
 
@@ -289,8 +289,8 @@ Ordered by impact.
 - **It uses what is unique about Walrus.** Expiring leases and content-derived IDs are not incidental here; they are the artwork. Without Walrus the idea does not exist.
 - **Arc and Walrus are coupled in the contract itself.** The Arc contract stores a Walrus identifier and refuses to move USDC for any other. That is integration at the level of guarantees, not a payment button next to an upload.
 - **It really happened, on mainnet storage.** A real mainnet object was deleted, the original bytes came back with the same blob ID, a new Morse revision was appended and a contract paid the rescuer. Nine public records prove it.
-- **Anyone can verify it in two minutes,** in a browser, without a wallet and without trusting our server.
-- **It is engineered, not staged.** 76 tests, CI, explicit failure modes, idempotent recovery, real-RPC hardening and a contract that fails closed.
+- **Anyone can verify all three layers in two minutes,** in a browser, without a wallet and without trusting our server: Walrus, Morse and Arc are each read from public nodes.
+- **It is engineered, not staged.** 79 tests, CI, explicit failure modes, idempotent recovery, real-RPC hardening and a contract that fails closed.
 - **It is honest.** The trust model, the testnet/mainnet split and the single live shard are stated up front. Nothing is exaggerated, so everything that is claimed can be believed.
 - **It is memorable.** A broken bowl repaired in gold explains decentralized storage, content addressing and on-chain rewards in one image, and gives USDC a new role: paying people for remembering.
 
