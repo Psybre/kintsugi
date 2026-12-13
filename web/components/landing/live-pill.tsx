@@ -7,13 +7,13 @@ import { readLiveFragmentStates } from "@/lib/live-state";
 import { usingMockManifest } from "@/lib/manifest-data";
 
 const LABEL: Record<FragmentState["status"], string> = {
-  ALIVE: "alive on Walrus",
-  BROKEN: "broken: waiting for a rescuer",
-  RESTORED: "restored with a gold seam",
+  ALIVE: "Alive on Walrus",
+  BROKEN: "Broken, awaiting a rescuer",
+  RESTORED: "Restored in gold",
 };
 
 /** Live state of one shard, read in the browser from Walrus, Sui and Arc. */
-export function LivePill({ id = 7 }: { id?: number }) {
+export function LiveStatus({ id = 7 }: { id?: number }) {
   const [state, setState] = useState<FragmentState>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -28,12 +28,9 @@ export function LivePill({ id = 7 }: { id?: number }) {
   }, [id]);
   const status = state?.status;
   return (
-    <span className="k-pill" data-status={status ?? (failed ? "unknown" : "loading")}>
-      <span aria-hidden="true" className="k-pill-dot" />
-      <span>
-        Shard {String(id).padStart(2, "0")} ·{" "}
-        {status ? LABEL[status] : failed ? "network state unavailable" : usingMockManifest ? "preview data" : "reading the chain…"}
-      </span>
+    <span className="k-status" data-status={status ?? (failed ? "unknown" : "loading")} title="Read live from Walrus, Sui and Arc">
+      <span aria-hidden="true" className="k-status-mark" />
+      {status ? LABEL[status] : failed ? "Network state unavailable" : usingMockManifest ? "Preview data" : "Reading the chain…"}
     </span>
   );
 }

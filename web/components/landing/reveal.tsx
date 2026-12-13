@@ -49,19 +49,42 @@ export function useInView(ref: React.RefObject<Element | null>, threshold = 0.2,
   return inView;
 }
 
-/** Tracks the pointer over an element as CSS variables (--mx, --my in px) for spotlight effects. */
-export function useSpotlight<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const move = (event: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${event.clientX - r.left}px`);
-      el.style.setProperty("--my", `${event.clientY - r.top}px`);
-    };
-    el.addEventListener("pointermove", move);
-    return () => el.removeEventListener("pointermove", move);
-  }, []);
-  return ref;
+/** Display type that rises line by line from behind a mask. Each child string is one line. */
+export function Lines({
+  lines,
+  as: Tag = "h2",
+  className = "",
+  delay = 0,
+  id,
+}: {
+  lines: ReactNode[];
+  as?: ElementType;
+  className?: string;
+  delay?: number;
+  id?: string;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const visible = useInView(ref, 0.3, true);
+  return (
+    <Tag className={`k-lines ${className}`} data-visible={visible} id={id} ref={ref} style={{ "--k-delay": `${delay}ms` } as CSSProperties}>
+      {lines.map((line, i) => (
+        <span key={i}>
+          <span style={{ "--l": i } as CSSProperties}>{line}</span>
+        </span>
+      ))}
+    </Tag>
+  );
+}
+
+/** Section marker: roman numeral, label and a hairline that draws across. */
+export function Mark({ n, label }: { n: string; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref, 0.5, true);
+  return (
+    <div className="k-mark" data-visible={visible} ref={ref}>
+      <span className="k-mark-n">{n}</span>
+      <span>{label}</span>
+      <span aria-hidden="true" className="k-mark-rule" />
+    </div>
+  );
 }
