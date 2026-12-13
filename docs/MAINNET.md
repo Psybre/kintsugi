@@ -1,7 +1,9 @@
 # Mainnet bonus: readiness and exact steps
 
-> **Nothing here has been executed.** Every step below spends real money and needs Esteban's explicit OK
-> (`ARC_MAINNET: yes` / `WALRUS_MAINNET: yes` in AGENTS.md §9). Nobody buys SUI, WAL or USDC without it.
+> **Status (12 December 2026):** the Walrus + Morse mainnet half was executed. Shard 07 was published on Morse
+> mainnet, its storage object was deleted, and it was restored as revision 1 with the same blob ID (see the README,
+> section 3). The Arc half ran on the **testnet** contract. Arc mainnet was **not** deployed. The steps below are kept
+> as the plan for that remaining part, which spends real USDC and needs explicit approval.
 
 ## What the bonus proves
 
